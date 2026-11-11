@@ -505,11 +505,10 @@
     // Base source — defaults/general stay regardless of source type (matches reference player.html).
     var source = {
       defaults: { service: 'bintu' },
-      general: { serverDomain: document.getElementById('serverDomain').value.trim() },
-      // adaption.rule controls how aggressively the player switches ABR renditions
-      // (deviationOfMean | deviationOfMean2 | none) — it is NOT an ABR on/off switch.
-      options: { switch: { timeout: 10 }, adaption: { rule: 'deviationOfMean2' } },
-      startIndex: 0
+      general: { serverDomain: document.getElementById('serverDomain').value.trim() }
+      // No source.options / source.startIndex: a single entry has nothing to switch, and
+      // for a group the player ignores startIndex (use group.startQuality) and applies
+      // adaption rule 'deviationOfMean2' by itself.
     };
 
     // Auto-detect source type: a UUID is a stream ID / ABR group ID, otherwise a stream name.

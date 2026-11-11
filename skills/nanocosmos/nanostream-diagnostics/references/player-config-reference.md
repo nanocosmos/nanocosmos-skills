@@ -122,10 +122,6 @@ source: {
     security: { jwtoken: 'xxx' },                 // only if group is secured
     apiurl: 'https://bintu.nanocosmos.de',        // optional, this is the default
     startQuality: 'medium'                        // optional: high|medium-high|medium|medium-low|low
-  },
-  options: {
-    adaption: { rule: 'deviationOfMean2' },
-    switch:   { method: 'server', pauseOnError: false, forcePlay: true, timeout: 10 }
   }
 }
 ```
@@ -134,8 +130,32 @@ source: {
   doesn't have to be a UUID, a plain passthrough stream name also works.
 - `startQuality` replaces `startIndex` for groups (stream count may be
   unknown ahead of time); it maps proportionally across whatever number of
-  renditions the group actually has.
-- ABR is on by default for groups (`deviationOfMean2`).
+  renditions the group actually has. **Without `startQuality` the group
+  starts on the lowest rendition.** An unknown value also falls back to
+  `low`, silently.
+- **`source.startIndex` has no effect with `source.group`** — the player
+  rebuilds `entries` from the group and overwrites `startIndex` from
+  `startQuality`. Translate an
+  intended `startIndex` with the table below instead of keeping both.
+- ABR is on by default for groups: the player applies `deviationOfMean2`
+  itself unless `options.adaption.rule` is explicitly `none` or
+  `deviationOfMean`. Setting `deviationOfMean2` there is redundant — keep
+  group configs to `group: { id, apiurl, security, startQuality }`.
+
+`startQuality` → rendition index (index 0 = highest), from the
+[docs](https://docs.nanocosmos.net/docs/nanoplayer/nanoplayer_feature_stream_group_configuration#examples-of-startquality-to-startindex-mapping),
+matching the player code:
+
+| Renditions | `high` | `medium-high` | `medium` | `medium-low` | `low` |
+|---|---|---|---|---|---|
+| 2 | 0 | 0 | 1 | 1 | 1 |
+| 3 | 0 | 1 | 1 | 1 | 2 |
+| 4 | 0 | 1 | 2 | 2 | 3 |
+| 5 | 0 | 1 | 2 | 3 | 4 |
+
+Example: a 3-rendition group (passthrough + 2 transcodes) configured with
+`startIndex: 1` in mind → `startQuality: 'medium'` (or `'medium-high'`; both
+are index 1 at this size).
 
 **Option 2 — bintu shortcut via `source.defaults.service`:**
 ```js
@@ -248,7 +268,10 @@ behavior and for `downStep` semantics).
 
 `source.startIndex`: default in v5 is `entries.length - 1` (i.e. **lowest**
 quality first) — a v4→v5 breaking default change (v4 defaulted to index 0 /
-highest). An out-of-range or invalid `startIndex` silently falls back to `0`.
+highest). An out-of-range or invalid `startIndex` also falls back to the
+lowest rendition (`entries.length - 1`), with a "config property
+'startIndex' is not configured properly" warning. `startIndex` applies to `entries` only — see
+§2 for groups.
 
 **General rule: any field not covered by this reference is not a valid
 config parameter — confirmed, don't assume it does something just because
@@ -285,9 +308,15 @@ options: {
 }
 ```
 - v5 default `adaption.rule` changed to `'deviationOfMean2'` (v4 default was
-  `'none'`) — ABR is **on by default** in v5 whenever more than one entry
-  exists. One of the biggest v4→v5 behavior traps. Missing/invalid rule
-  defaults to `'none'`.
+  `'none'`) — one of the biggest v4→v5 behavior traps. The actual v5
+  defaults depend on the source:
+  - `source.group`: `deviationOfMean2` (`none`/`deviationOfMean` only if set
+    explicitly).
+  - `source.entries` with **3+ entries**: `deviationOfMean2`, `downStep: 2`.
+  - `source.entries` with **exactly 2 entries**: `none`, `downStep: 1` — a
+    two-entry list does **not** auto-switch unless the rule is set.
+  - 1 entry: nothing to switch; any rule is ignored.
+  An invalid rule string logs a warning and keeps that count-based default.
 - `switch.timeout` expiry → error `4006`. Minimum player version for
   switching: 4.3. Manual `player.switchStream(index)` disables ABR until
   `player.setAdaption(...)` re-enables it.
@@ -646,8 +675,20 @@ then soft warnings.
   warning entirely** — a blank id doesn't count as "set," `entries` is what's
   actually in effect, and this is likely just schema scaffolding (see
   "Runtime/full-schema dumps," §1).
+- **`source.group` together with `source.startIndex`** → `startIndex` has no
+  effect for a group (the player overwrites it from `group.startQuality`,
+  default lowest). Recommend replacing it with the equivalent
+  `group.startQuality` from the §2 mapping table, e.g. `startIndex: 1` on a
+  3-rendition group → `startQuality: 'medium'`.
+- **`source.group` together with `options.adaption.rule: 'deviationOfMean2'`**
+  → redundant (the player applies it to groups anyway); recommend removing
+  `source.options` so the config reads `group: { id, apiurl, security,
+  startQuality }` only. An explicit `none`/`deviationOfMean` on a group is
+  different — it does change behavior; ask whether it's intended.
 - Multi-entry `source.entries` with no explicit `options.adaption.rule` →
-  ABR silently on by default in v5 (may surprise a v4-authored config).
+  3+ entries: ABR silently on (`deviationOfMean2`, may surprise a v4-authored
+  config); **exactly 2 entries: ABR off** (`none`) — flag if the integrator
+  expects switching. See §4.
 - `tweaks.buffer` set together with `latencyControlMode: balancedadaptive|fastadaptive`
   (or with no `latencyControlMode` set at all, since `balancedadaptive` is
   the v5 default) → recommend not configuring `tweaks.buffer` under either
@@ -685,7 +726,7 @@ v5 default, so "not set in config" still resolves to a concrete value.
 | 3 | Autoplay | `playback.autoplay` / `automute` / `muted` (state each). **Setup guidance to give if autoplay is wanted on a webpage:** browsers only allow autoplay when muted — set `autoplay:true, automute:true` so the player attempts unmuted first and falls back to muted automatically, or set `muted:true` outright for a guaranteed (silent) autoplay. On iOS, autoplay — even muted — can still require a user gesture (error `1005`); don't recommend forcing it, recommend a "tap to play" UI instead. If the target is a native mobile WebView rather than a browser tab, autoplay additionally needs the *native* WebView configured for it (Android `mediaPlaybackRequiresUserGesture=false`; iOS `mediaTypesRequiringUserActionForPlayback=[]` + `allowsInlineMediaPlayback=true`) — a player config with `autoplay:true` can't fix this on its own from inside a WebView that hasn't set those. | [nanoplayer_autoplay](https://docs.nanocosmos.net/docs/nanoplayer/nanoplayer_autoplay) |
 | 4 | Latency control mode | `playback.latencyControlMode` — state the literal value, or "not set → defaults to `balancedadaptive`" (v5 default; v4 default was `classic`). Cross-reference §10: flag if `tweaks.buffer` is also configured under `balancedadaptive`/`fastadaptive`. | [nanoplayer_feature_latency_control_modes](https://docs.nanocosmos.net/docs/nanoplayer/nanoplayer_feature_latency_control_modes) |
 | 5 | Player metrics | State plainly: "Set — `accountId`/`accountKey` present" (name which, if either is missing) or "**Not set — no metrics/analytics are sent to the nanocosmos backend for this playback session.**" Absence has no effect on playback; only worth extra comment if it breaks a pattern (e.g. every other config from the same integration has one and this one doesn't). | [nanoplayer_player_metrics](https://docs.nanocosmos.net/docs/nanoplayer/nanoplayer_player_metrics) |
-| 6 | ABR | `source.options.adaption.rule` (state the literal value: `none` = manual-switch only, `deviationOfMean`/`deviationOfMean2` = auto-ABR; `deviationOfMean2` is the v5 default if unset) **and** the starting point (`source.startIndex` for entries, `source.group.startQuality` for a group — state which, and whether the two agree if both happen to be present). Then cross-check against the **actual backend stream architecture** using the dedicated ABR architecture table below — don't fold this into a single prose sentence in the row above; always render the full table. | see ABR architecture table below |
+| 6 | ABR | `source.options.adaption.rule` (state the literal value: `none` = manual-switch only, `deviationOfMean`/`deviationOfMean2` = auto-ABR; if unset the v5 default is `deviationOfMean2` for a group and for 3+ entries, `none` for exactly 2 entries — §4) **and** the starting point (`source.startIndex` for entries, `source.group.startQuality` for a group — state which; for a group, a `startIndex` in the config is **not in effect** — report the `startQuality` value or "not set → lowest rendition", and recommend the equivalent `startQuality` per the §2 mapping table). Then cross-check against the **actual backend stream architecture** using the dedicated ABR architecture table below — don't fold this into a single prose sentence in the row above; always render the full table. | see ABR architecture table below |
 | 7 | Security / JWT | If `group.security.jwtoken` / `entries[].h5live.security.jwtoken` is present, **decode it (base64url header.payload.signature, no key needed — don't verify the signature, just read claims) and report as its own sub-table**: `iss`, `sub`, `aud`, `orgahash`, `tag`, `jti`, `iat`/`nbf`/`exp` converted to human-readable UTC alongside the raw epoch, computed lifetime (`exp - iat`), and current validity (compare `exp` against the actual current time — valid/expired, and if valid, time remaining). Also state `revocable` and `forceDisconnect` plainly, and if `revocable: true`, flag whether the lifetime exceeds the documented 24h cap (§5). If STS-style fields (`security.token`/`.expires`/`.options`/`.tag`) are present instead, report those verbatim — `expires` is already a plain epoch, no decoding needed, just convert to human-readable and check validity the same way. **If no security field is present at all, state that plainly** ("No token in config") rather than omitting the row — this is itself informative, especially on a known secure org (§5). | see §5 |
 
 **JWT decoded-claims table — format.** When row 7 finds a `jwtoken`, render it as its own table right below the Feature Summary Table, in this shape (worked example — claim values from a nanocosmos demo-account token):

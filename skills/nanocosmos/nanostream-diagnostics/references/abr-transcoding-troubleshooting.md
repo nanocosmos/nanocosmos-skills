@@ -40,28 +40,34 @@ An ABR/multi-bitrate stream plays only its **passthrough (original ingest)** ren
      - With transcoding → `rtmp://bintu-vtrans.nanocosmos.de/live/…` (Dashboard gives a **config-specific subdomain**, e.g. `rtmp://<configid>.bintu-vtrans.nanocosmos.de/live/XXXXX-YYYYY`)
      - Passthrough only (no transcoding) → `rtmp://bintu-stream.nanocosmos.de/live/…`
    - If the encoder is pointed at `bintu-stream` (or at `bintu-vtrans` **without** the config-specific subdomain), the transcoder never receives the stream → **only the passthrough exists, no transcodes are produced**. This matches the symptom exactly.
-   - **Verify (fastest — bintu API):** query the stream object and read four fields (see "Verify via the bintu API" below). `ingest.rtmp.url` shows the exact host the encoder should use; `transcoding`/`processing`/`tags` show whether transcoding ran at all. This is more reliable than log-diving.
+   - **Verify (fastest — bintu API):** query the stream object and `ingest.rtmp.url` shows the exact host the encoder should use. See details on "Verify via the bintu API" below. This is more reliable than log-diving.
    - **Fix:** re-point the encoder at the transcoding ingest URL from the Dashboard (config-specific `bintu-vtrans` subdomain) and restart the stream. The renditions should then appear in the group.
 
 #### Verify via the bintu API
 For streams of your own organisation, the public API has everything needed (auth: your orga key — same `BINTU_API_KEY` as the scripts):
 
 ```
-GET https://bintu.nanocosmos.de/stream/<STREAM_NAME>
+GET https://bintu.nanocosmos.de/stream/<STREAM_NAME>/group
     header: x-bintu-apikey: <BINTU_API_KEY>
 ```
 
 Read these fields on the returned stream object:
 
-| Field | Passthrough-only (broken ABR) | Transcoding working |
+| Field | Passthrough only (single stream) | Transcoding and/or live processing |
 |---|---|---|
-| `ingest.rtmp.url` | `rtmp://bintu-stream.nanocosmos.de:1935/live` | `rtmp://…bintu-vtrans.nanocosmos.de:1935/live` |
-| `transcoding` | `false` | `true` |
-| `processing` | `[]` | populated with the profile ladder |
-| `tags` | includes `"Passthrough"` | profile/rendition tags |
-| `streamgroup` | equals the stream `id` (group = just this one stream) | group contains multiple renditions |
+| `ingest.rtmp.url` | `rtmp://bintu-stream.nanocosmos.de:1935/live` | `rtmp://…bintu-vtrans.nanocosmos.de:1935/…` (path varies, e.g. `/live` or `/rec`) |
+| `opcode` | `null` | `null` or set |
+| `playout.h5live` (number of entries) | 1 | 1 or more |
 
-If `ingest.rtmp.url` points at `bintu-stream` and `transcoding` is `false` with `processing: []`, the diagnosis is confirmed: the encoder used the passthrough host, so no transcodes exist — go to Fix.
+`ingest.rtmp.url` is the ingest URL the encoder must use. A `bintu-vtrans` host means the stream runs on the transcoding infrastructure, which is also where live processing runs — so on its own it doesn't prove that transcoded renditions exist. Read it together with the other two fields:
+
+- **`playout.h5live` has more than one entry** → a stream group: the passthrough plus one transcoded rendition per additional entry. If `opcode` is set, live processing features are also configured on the streams of the group.
+- **`playout.h5live` has exactly one entry** → a single stream with no transcoded renditions. If `opcode` is set, live processing features are configured on it — that is why it is on `bintu-vtrans`.
+
+So when transcoding isn't working, there are two possible causes:
+
+1. `ingest.rtmp.url` doesn't point at `bintu-vtrans` → the encoder uses the passthrough host, so no transcodes (and no live processing) can exist — go to Fix.
+2. `ingest.rtmp.url` points at `bintu-vtrans`, but `playout.h5live` has only one entry → the stream is a single stream, not a stream group with transcoded renditions. With `opcode` set, this is the expected setup for a single stream with live processing features: the encoder must stay on `bintu-vtrans`, otherwise live processing stops working. There are no renditions because none are configured — this is not a fault.
 
 **2. Check transcoding profiles exist and the bitrate hierarchy is valid.**
    - Requirement (documented): **each Transcoding Profile's bitrate must be lower than the ingest/passthrough bitrate — and lower than the profile above it.**

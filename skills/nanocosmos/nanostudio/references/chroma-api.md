@@ -111,9 +111,8 @@ The PUT replaces the whole option: always send the complete `targets` list. To a
   ```js
   player.setup({
     source: {
-      group: { id: "BRAND_1_STREAM_GROUP" },   // streamgroup from GET /stream/BRAND_1_STREAM_ID
-      options: { adaption: { rule: "deviationOfMean2" } }
-    },
+      group: { id: "BRAND_1_STREAM_GROUP", startQuality: "medium" }   // streamgroup from GET /stream/BRAND_1_STREAM_ID
+    },                                          // ABR (deviationOfMean2) is on by default for groups
     playback: { autoplay: true, automute: true }
   });
   ```

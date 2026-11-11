@@ -48,7 +48,7 @@ A customer asks about pricing, plan upgrades, usage limits, or billing-related q
 - Email: sales@nanocosmos.net
 - Pricing page: https://www.nanocosmos.net/pricing/
 - Contact form: https://www.nanocosmos.net/contact
-- Existing customers: Dashboard > Billing
+- Existing customers: Send payment-method and invoice questions to sales@nanocosmos.net, currently there's no self-service in dashboard
 
 ### Account Access Issues
 

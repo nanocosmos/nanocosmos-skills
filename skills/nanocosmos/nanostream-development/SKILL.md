@@ -3,7 +3,7 @@ name: "nanostream-development"
 description: "Manage Live Streams for the nanocosmos platform (nanoStream core), including live playback"
 license: (c) nanocosmos
 metadata:
-  version: 1.3.6
+  version: 1.3.7
   author: nanocosmos
   category: streaming
   updated: 2026-10-20
@@ -339,9 +339,9 @@ Hard rules (these are the mistakes to avoid):
 - Security is **auto-detected from the token**: add `security: { jwtoken }` only when a JWT is present, otherwise `security: {}` for public. Don't build a separate secure/public mode switch.
 - The stream name goes in **`source.entries[].h5live.rtmp.streamname`** — not `params.stream.name`.
 - Public play domain is **`bintu-play.nanocosmos.de`** (same domain used by the emulated MP4/M3U8 URLs above). Token-secure playback adds `security: { jwtoken }` to the entry/group — do NOT swap the domain to `bintu-splay`; that secure-host form belongs to the emulated MP4/M3U8 method, not the JS player.
-- **Don't duplicate the source object** for the name-vs-ID branches. Build a single base (`defaults`, `general`, `options`, `startIndex`) and then attach either `source.entries = [...]` or `source.group = {...}` from a small `if` block. See `player/player.html` for the pattern.
-- **Don't reference array indices that don't exist** — `entries: [ {…streamNames[0]}, {…streamNames[1]}, {…streamNames[2]} ]` with a single-element array makes the player request `undefined`. Build entries with `.map(...)` over the actual stream list.
-- **`startIndex` must be a valid index** into `entries`. Default to `0` unless you genuinely have multiple entries and want to start mid-list.
+- **Don't duplicate the source object** for the name-vs-ID branches. Build a single base (`defaults`, `general`) and then attach either `source.entries = [...]` or `source.group = {...}` from a small `if` block. See `player/player.html` for the pattern.
+- **Never put `source.startIndex` or `source.options.adaption` next to `source.group`.** After resolving the group the player rebuilds `entries` and **overwrites `startIndex`** from `group.startQuality` (default: lowest rendition), and it **forces `adaption.rule: "deviationOfMean2"`** unless the rule is explicitly `none`/`deviationOfMean`. Both fields are dead weight there and mislead whoever reads the config. Set the starting rendition with `group.startQuality` (`high` | `medium-high` | `medium` | `medium-low` | `low`) and keep group configs to `group: { id, apiurl, security, startQuality }`.- **Don't reference array indices that don't exist** — `entries: [ {…streamNames[0]}, {…streamNames[1]}, {…streamNames[2]} ]` with a single-element array makes the player request `undefined`. Build entries with `.map(...)` over the actual stream list.
+- **`startIndex` (entries only) must be a valid index** into `entries`. Unset or out of range, the player starts on the **lowest** rendition (`entries.length - 1`; out-of-range also logs a config warning). Index `0` is the highest quality; for a multi-entry ABR list prefer a middle index.
 - **Don't ship placeholder metrics credentials** (`accountKey: "q3jhriuw…"` etc.) in a generated page — either omit the `metrics` block entirely or fill in real values. Bogus metrics don't block playback (verified live 2026-09-16: removing the block entirely did not fix an unrelated connection hang) but **without it, the player never sends a single H5Live analytics beacon** — `world/playtime`, `h5live/bufferingratio`, `h5live/views/browser` and similar routes stay permanently empty no matter how much real playback happens (see `nanostream-analytics`'s "Metrics depend on client-side reporting"). The `accountId: "nanocosmos"` / `accountKey: "q3jhriuw32hitufw32"` pair shipped in `player/player.html` is the nanocosmos-wide reporting key, not a per-customer secret — the correct organization is resolved server-side from the stream name itself, so this literal value is safe and correct to reuse as-is (not a placeholder to swap out).
 
 Canonical minimal config (matches `player/player.html`):
@@ -353,15 +353,13 @@ const security = jwtoken ? { jwtoken } : {};
 const source = {
   defaults: { service: "bintu" },
   general: { serverDomain: "bintu-play.nanocosmos.de" },
-  options: { switch: { timeout: 10 }, adaption: { rule: "deviationOfMean2" } },
-  startIndex: 0,
 };
 
 // stream name (XXXXX-YYYYY) — direct h5live edge playback
 source.entries = [{ h5live: { rtmp: { streamname: "XXXXX-YYYYY" }, security } }];
 
 // OR — group / stream ID (UUID) — resolved via the bintu API
-// source.group = { id: "b6638d50-3581-4349-8fb2-59b3406c2dde", apiurl: "https://bintu.nanocosmos.de", security };
+// source.group = { id: "b6638d50-3581-4349-8fb2-59b3406c2dde", apiurl: "https://bintu.nanocosmos.de", security, startQuality: "medium" };
 
 const player = new NanoPlayer("playerDiv");
 player.setup({
@@ -396,11 +394,15 @@ Do NOT invent labels like "Ultra-Low (~1s)" / "Balanced (~3s)" / "Stable (~6s)" 
 
 | Value | Meaning |
 | --- | --- |
-| `deviationOfMean2` | **Default.** Rendition switching tuned for responsiveness. |
+| `deviationOfMean2` | Rendition switching tuned for responsiveness. Default for groups and for 3+ entries. |
 | `deviationOfMean` | Earlier switching heuristic. |
 | `none` | No rule-driven automatic switching. (This is "no auto-switch rule", not "ABR disabled" — ABR availability is determined by the group/source having multiple renditions.) |
 
-Whether playback is adaptive at all depends on the **source being an ABR group** (multiple renditions), not on this rule. For a normal page, leave it at `deviationOfMean2`.
+Defaults:
+- **`source.group`:** `deviationOfMean2` is applied automatically; only an explicit `none`/`deviationOfMean` overrides it. Don't set `options.adaption` for a group.
+- **`source.entries`:** depends on the entry count. 3+ entries → `deviationOfMean2` (`downStep: 2`); **exactly 2 entries → `none`**, so a two-entry list doesn't auto-switch unless you set the rule; 1 entry → nothing to switch, the rule is ignored.
+
+Whether playback is adaptive at all depends on the **source having multiple renditions**, not on this rule.
 
 #### Other `playback` knobs
 
@@ -425,7 +427,7 @@ options: {
 }
 ```
 
-`downStep` and `switch.{method,pauseOnError,forcePlay,fastStart}` aren't otherwise documented here yet — treat the canonical minimal config's `{ switch: { timeout: 10 }, adaption: { rule: "deviationOfMean2" } }` as still correct and sufficient for a normal scaffolded page; these extra fields are what the player itself defaults in when omitted, not something you need to set explicitly. Don't invent behavior for them beyond the field name until they're verified further.
+`downStep` and `switch.{method,pauseOnError,forcePlay,fastStart}` aren't otherwise documented here yet. A normal scaffolded page (single entry or a group) needs no `source.options` at all — set `options.switch`/`options.adaption` only for a multi-entry `entries` list or when the page calls `switchStream`/`updateSource`; these extra fields are what the player itself defaults in when omitted, not something you need to set explicitly. Don't invent behavior for them beyond the field name until they're verified further.
 
 #### Events & error handling (use these, don't poll)
 
@@ -538,15 +540,15 @@ source: {
   group: {
     id: "b6638d50-3581-4349-8fb2-59b3406c2dde",
     apiurl: "https://bintu.nanocosmos.de",   // default; omit to use it
-    security: jwtoken ? { jwtoken } : {}      // same JWT auto-detect as single streams
-    // startQuality: "medium"                 // optional
-  },
-  options: { switch: { timeout: 10 }, adaption: { rule: "deviationOfMean2" } },
-  startIndex: 0
+    security: jwtoken ? { jwtoken } : {},     // same JWT auto-detect as single streams
+    startQuality: "medium"                    // optional; default is the lowest rendition
+  }
+  // nothing else in source: no startIndex (overwritten from startQuality),
+  // no options.adaption (deviationOfMean2 is applied automatically)
 }
 ```
 
-Verified against `nanoplayer.5.min.js`: `source.group` reads `id`, `apiurl`, `security.jwtoken`, `startQuality`. Security is auto-applied — add `security.jwtoken` only when a token exists, otherwise leave `{}` for public. The same rule applies to single-stream entries: presence of a JWT = secure, absence = public. Do not expose a separate "secure mode" switch; detect from the token.
+Verified against `nanoplayer.5.min.js`: `source.group` reads `id`, `apiurl`, `security.jwtoken`, `startQuality`. `startQuality` maps to a rendition index by group size (official table: [stream group configuration](https://docs.nanocosmos.net/docs/nanoplayer/nanoplayer_feature_stream_group_configuration#examples-of-startquality-to-startindex-mapping)); an unknown value silently falls back to `low`. Security is auto-applied — add `security.jwtoken` only when a token exists, otherwise leave `{}` for public. The same rule applies to single-stream entries: presence of a JWT = secure, absence = public. Do not expose a separate "secure mode" switch; detect from the token.
 
 
 # nanoStream Bintu API

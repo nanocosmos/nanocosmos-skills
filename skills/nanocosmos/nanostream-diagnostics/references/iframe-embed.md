@@ -65,7 +65,10 @@ All parameters are appended to the `src` URL as query parameters using dot notat
 | `entry2.rtmp.streamname` | Second stream (ABR) |
 | `entry3.rtmp.streamname` | Third stream (ABR) |
 | `entry.info.bitrate` | Bitrate in kbps for ABR |
-| `startIndex` | Starting stream index for ABR |
+| `startIndex` | Starting stream index for ABR (`entry`-based only) |
+| `group.id` | Stream group ID — the group alternative to `entry*` params (embed v1.3.1+) |
+| `group.security.jwtoken` | JWT for a secure group |
+| `group.startQuality` | Starting quality for a group: `high` / `medium-high` / `medium` / `medium-low` / `low` (default lowest). Use this, not `startIndex`, with `group.id` |
 | `defaults.service=bintu` | Use bintu as stream source |
 
 **Playback:**

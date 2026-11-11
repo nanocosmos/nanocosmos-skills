@@ -32,8 +32,9 @@
       // -          automute: true,
       // -          latencyControlMode: "balancedadaptive",
       //          },
-      // - adaption: { rule: "deviationOfMean2" },
-      // - method: "server", pauseOnError: false, forcePlay: true, fastStart: true
+      // - source.options / source.startIndex: not set — a single entry has nothing to
+      //   switch, and for a group the player ignores startIndex (use group.startQuality)
+      //   and applies adaption rule "deviationOfMean2" by itself
 
 
       // Note: layout
@@ -66,15 +67,11 @@
       const source = {
         defaults: { service: "bintu" },
         general: { serverDomain: playDomain },
-        options: {
-          switch: { timeout: 10 },
-          adaption: { rule: "deviationOfMean2" },
-        },
-        startIndex: 0,
       };
 
       if (isId) {
-        // stream ID or group ID — resolved via the bintu API
+        // stream ID or group ID — resolved via the bintu API. Starting rendition:
+        // group.startQuality (high|medium-high|medium|medium-low|low), default lowest.
         source.group = { id: streamParam, apiurl: apiUrl, security };
       } else {
         // stream name like XXXXX-YYYYY — played directly from the h5live edge

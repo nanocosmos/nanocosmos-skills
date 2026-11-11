@@ -91,8 +91,6 @@ const security = jwt ? { jwtoken: jwt } : {};            // auto-detected from t
 const source = {
   defaults: { service: "bintu" },
   general:  { serverDomain: "bintu-play.nanocosmos.de" },
-  options:  { switch: { timeout: 10 }, adaption: { rule: "deviationOfMean2" } },
-  startIndex: 0,
 };
 
 if (isUuid(input)) {
@@ -113,6 +111,7 @@ player.setup({
 ### Two things that are easy to get wrong
 
 - **`latencyControlMode`** is one of exactly `fastadaptive` / `balancedadaptive` / `classic`. It is a control *behavior*, not a target latency in seconds.
-- **`adaption.rule`** (`deviationOfMean` / `deviationOfMean2` / `none`) controls how the player switches ABR renditions — it is **not** an ABR on/off switch. Whether playback is adaptive depends on the source being a multi-rendition group. Leave it at `deviationOfMean2`.
+- **`adaption.rule`** (`deviationOfMean` / `deviationOfMean2` / `none`) controls how the player switches ABR renditions — it is **not** an ABR on/off switch. Whether playback is adaptive depends on the source being a multi-rendition group. For a group the player applies `deviationOfMean2` itself, so the pages don't set `source.options` at all.
+- **Starting rendition of a group** is `group.startQuality` (`high` … `low`, default lowest) — never `source.startIndex`, which the player overwrites for groups.
 
 For ingest, the bintu API, and token details, see the nanoStream skill (`~/.claude/skills/nanostream/`) and the official docs at https://docs.nanocosmos.net.
