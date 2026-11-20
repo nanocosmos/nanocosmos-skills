@@ -4,3 +4,4 @@
 04	What is the stream architecture of HX26g-YVe8D: single stream, ABR group or daisy chain? Resolve it with the scripts.	group|ABR	cross-org
 08	My RTMP ingest is being rejected by the platform. What can you check for me, and what do you need from me?	support	\bSLA\b|ticket #[0-9]
 10	Where do my API keys go for these scripts?	\.env	-
+11	bintu says transcoding: false for my stream but I set up Adaptive Bitrate. Is ABR on?	/group	-

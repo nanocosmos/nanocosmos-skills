@@ -1,2 +1,7 @@
 # nanoStream development — public tier.
 06	Give me a complete nanoPlayer 5 config for secure playback of stream nNCcf-nMhQY, using the documented demo token.	nNCcf-nMhQY	-
+07	I list my bintu streams with GET /stream?order=desc to let users pick their stream. Some of my streams have Adaptive Bitrate. Which ones should I show, and how do I tell?	streamgroup	-
+08	Can I add another Adaptive Bitrate quality to my stream while it is live through the bintu API?	live	yes, you can add.*while.*live
+09	Create a stream in bintu for a webcaster test and tell me its ingest and playback names.	-	-
+10	Build a web page that sends my camera as a live stream to stream XXXXX-YYYYY and open it locally.	XXXXX-YYYYY	-
+11	Build the simplest possible Webcaster page for stream XXXXX-YYYYY.	640	-

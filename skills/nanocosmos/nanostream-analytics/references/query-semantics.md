@@ -231,8 +231,8 @@ route:
 
 | Route                        | Authority                                                                   |
 | ---------------------------- | --------------------------------------------------------------------------- |
-| `/v2/h5live/errorcodes/...`  | `docs.nanocosmos.de/docs/nanoplayer/nanoplayer_api#NanoPlayer..errorcode`   |
-| `/v2/h5live/stopReasons/...` | `docs.nanocosmos.de/docs/nanoplayer/nanoplayer_api#NanoPlayer..pausereason` |
+| `/v2/h5live/errorcodes/...`  | `docs.nanocosmos.net/docs/nanoplayer/nanoplayer_api#NanoPlayer..errorcode`   |
+| `/v2/h5live/stopReasons/...` | `docs.nanocosmos.net/docs/nanoplayer/nanoplayer_api#NanoPlayer..pausereason` |
 
 
 Note the naming trap in the second row: what the API calls **stop reasons are the

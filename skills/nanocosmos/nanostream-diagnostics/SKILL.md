@@ -3,10 +3,10 @@ name: "nanostream-diagnostics"
 description: "Self-serve troubleshooting for nanoStream live streams with your own organisation API key: check whether a stream is really live, measure keyframe/GOP timing, resolve stream architecture (ABR groups, daisy chains, push targets), validate playback tokens, and diagnose ingest, playback, quality, latency, and player issues"
 license: (c) nanocosmos
 metadata:
-  version: 2.28.1
+  version: 2.28.2
   author: nanocosmos
   category: streaming-support
-  updated: 2026-10-28
+  updated: 2026-11-19
 ---
 
 # nanoStream Support & Diagnostics
@@ -64,6 +64,7 @@ Read the matching file under `references/` before answering; follow its Steps an
 | Playback takes seconds to start | `slow-stream-start.md` |
 | Stream architecture, ABR groups, daisy chains, push/restream URLs | `stream-config-lookup.md` |
 | Only passthrough plays, transcoded renditions missing | `abr-transcoding-troubleshooting.md` |
+| ABR shows as off (`transcoding: false`), a quality used as the stream, 409 code 3024 on captions, can't add or remove qualities (live stream, code 3014) | `abr-transcoding-troubleshooting.md` |
 | Encoder cannot connect / publish rejected | `ingest-connection-failure.md` |
 | Stream stopped / went offline (single stream) | `stream-not-starting.md` |
 | Several streams down at once | `multiple-streams-down.md` |

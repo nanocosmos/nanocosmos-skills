@@ -20,6 +20,12 @@ triggers:
   - missing bitrates
   - transcode profile
   - one quality only
+  - transcoding false
+  - can't add a transcode
+  - add qualities to a live stream
+  - error 3024
+  - error 3014
+  - wrong stream key ABR
 severity_default: MEDIUM
 ---
 
@@ -68,6 +74,17 @@ So when transcoding isn't working, there are two possible causes:
 
 1. `ingest.rtmp.url` doesn't point at `bintu-vtrans` → the encoder uses the passthrough host, so no transcodes (and no live processing) can exist — go to Fix.
 2. `ingest.rtmp.url` points at `bintu-vtrans`, but `playout.h5live` has only one entry → the stream is a single stream, not a stream group with transcoded renditions. With `opcode` set, this is the expected setup for a single stream with live processing features: the encoder must stay on `bintu-vtrans`, otherwise live processing stops working. There are no renditions because none are configured — this is not a fault.
+
+#### Reading the group right
+- **ABR is on when `GET /stream/<id>/group` has more than one entry** in `playout.h5live` (members − 1 = extra qualities). Do not judge from the stream's `transcoding` field: it can read `false` on a stream whose group has qualities.
+- **Each quality is a stream of its own** in `GET /stream`, with the group's id in `streamgroup`. The original, the one the encoder sends to, is the member whose `id` equals its `streamgroup`. A quality's name is not the stream key: an encoder pointed at it, or a tool that took a quality from the stream list, sends to or configures the wrong stream.
+- Stream options such as captions live on the group: read on a quality they come back empty, and enabling them there answers 409 (code 3024) when the group already has them. Use the original.
+
+#### Adding or removing qualities on an existing stream
+- `PUT /stream/<id>/transcode` with `{ "profile": "<name from GET /transcoding_profiles>" }`, one call per quality, at most three extra per stream.
+- bintu refuses it while the stream is live ("You can't add a transcode as long as the stream is live"); removing one (`DELETE /stream/<id>/transcode/<renditionId>`) is refused while live as well (code 3014). Stop the encoder, change the qualities, start the encoder again.
+- After a refusal partway through, the qualities added before it stay: read the group again and add only what is missing.
+- API details for building this into an application: `nanostream-development` skill, `references/abr-stream-groups.md`.
 
 **2. Check transcoding profiles exist and the bitrate hierarchy is valid.**
    - Requirement (documented): **each Transcoding Profile's bitrate must be lower than the ingest/passthrough bitrate — and lower than the profile above it.**

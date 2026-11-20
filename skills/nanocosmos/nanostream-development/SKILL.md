@@ -1,25 +1,52 @@
 ---
 name: "nanostream-development"
-description: "Manage Live Streams for the nanocosmos platform (nanoStream core), including live playback"
+description: "Manage Live Streams for the nanocosmos platform (nanoStream core), including live playback and browser ingest. Use for ANY nanoPlayer / NanoPlayer work: building, editing or opening a player page, test page, statistics or demo page, player config (setup, source, entries, group, jwtoken), embedding the player, playing a stream by name or ID; for nanoStream Webcaster pages that send a camera, microphone or screen from the browser (WebRTC ingest, webcaster/broadcast/go-live pages); for creating streams in bintu (Dashboard or API, scripts/create_stream.sh); test streams with ffmpeg, and the bintu stream API. Always nanoplayer.5.min.js, never player 4; start from the templates in player/. Docs: docs.nanocosmos.net."
 license: (c) nanocosmos
 metadata:
-  version: 1.3.7
+  version: 1.4.0
   author: nanocosmos
   category: streaming
-  updated: 2026-10-20
+  updated: 2026-11-20
 ---
 
 # nanoStream Context
 
 You are an engineer or web developer or marketing person creating web pages for live streaming.
 
-nanocosmos documentation is at https://docs.nanocosmos.net. The JS player API reference specifically
-is at https://docs.nanocosmos.de/docs/nanoplayer/nanoplayer_api.
+## Documentation: docs.nanocosmos.net — read it before you write code
+
+nanocosmos documentation is at **https://docs.nanocosmos.net**. That is the one docs host to read
+and to link. Do not use `docs.nanocosmos.de` (older host name, same content): don't fetch it,
+don't link it, and replace it with `docs.nanocosmos.net` when you find it in a page or an answer.
+
+Before you write or change code against a nanocosmos API (player, Webcaster, bintu), fetch the
+matching page below and build from what it says, not from memory. If a page doesn't answer the
+question, follow its links (Webcaster class reference, GitHub samples, bintu REST reference) before
+you guess. The full page list is in `https://docs.nanocosmos.net/sitemap.xml`.
+
+| Topic | Page |
+|---|---|
+| nanoPlayer JS API (methods, config, events, `onStats`) | https://docs.nanocosmos.net/docs/nanoplayer/nanoplayer_api |
+| nanoPlayer errors | https://docs.nanocosmos.net/docs/nanoplayer/nanoplayer_api_errors |
+| nanoPlayer iframe embed | https://docs.nanocosmos.net/docs/nanoplayer/nanoplayer_iframe |
+| Webcaster (browser ingest) getting started | https://docs.nanocosmos.net/docs/webrtc/nanostream_webrtc_getting_started |
+| Webcaster API overview | https://docs.nanocosmos.net/docs/webrtc/nanostream_webrtc_api |
+| Webcaster input sources (camera, screen, own `MediaStream`) | https://docs.nanocosmos.net/docs/webrtc/nanostream_webrtc_input_sources |
+| Webcaster quality, device selection, reconnect, stats | `…/docs/webrtc/nanostream_webrtc_quality`, `…_device_selection`, `…_reconnect`, `…_stats_and_metrics` |
+| Webcaster class reference (all methods, config types) | https://nanocosmos.github.io/webcaster/docs/ |
+| Webcaster SDK + samples (download) | https://github.com/nanocosmos/webcaster |
+| Create a stream (Dashboard) | https://docs.nanocosmos.net/docs/dashboard/start_streaming |
+| bintu API (create stream, auth header) | https://docs.nanocosmos.net/docs/cloud/bintu_api |
+| bintu REST reference (all routes, response schemas) | https://doc.pages.nanocosmos.de/bintuapi-docs |
+| ABR / transcoding | https://docs.nanocosmos.net/docs/dashboard/abr_transcoding |
+
+`doc.pages.nanocosmos.de/bintuapi-docs` is a different site (the bintu REST reference) and stays as is.
+Webcaster v5 pages live under `/docs/webrtc-v5/`; build new pages on v6 (`/docs/webrtc/`).
 
 **For any doubt or update about player API behavior (method signatures, params, events), check the
-official docs page above first** — don't rely solely on reverse-engineering `nanoplayer.5.min.js` or
+official docs page first** — don't rely solely on reverse-engineering `nanoplayer.5.min.js` or
 on assumption. The two can disagree: `updateSource` was found in the minified SDK looking like a
-`(source, options)` two-argument call, but the official docs (confirmed 2026-09-16) show a single-
+`(source, options)` two-argument call, but the official docs show a single-
 argument `updateSource(source)` with `options` bundled inside that object — the docs are the
 authority when they conflict with what minified code alone suggests. Live-verifying against the SDK
 file is still valuable for things the docs don't cover (e.g. exact internal state machine behavior),
@@ -105,6 +132,140 @@ ffmpeg -hide_banner -y -re -i "$INPUT" \
 For higher quality material like greenscreen/bluescreen, use higher bitrates:
 
 `VIDEOOPTIONS="-s 1280x720 -r 30 -g 60 -b:v 1500k"`
+
+# Browser ingest with nanoStream Webcaster (camera, mic, screen)
+
+The Webcaster sends a camera, microphone, screen or canvas from a web page into nanoStream over
+WebRTC. Docs: https://docs.nanocosmos.net/docs/webrtc/nanostream_webrtc_getting_started (v6) and
+the class reference https://nanocosmos.github.io/webcaster/docs/ — read them before building.
+Details, edge cases and recipes: `references/webcaster.md`.
+
+**Going live from a browser needs no code.** Instant Live Stream in the Builder Hub
+(https://builder.nanocosmos.net) does all of it: it creates the stream in bintu, opens the
+camera and microphone, sends over WebRTC, plays the stream back next to it, and hands out the
+viewer link and an embed code. It works as a guest without an account, or signed in on the
+user's own organisation. Point users there first when they only want to go live or test; build
+an own Webcaster page only when they need one in their own site or app.
+
+**The stream comes from bintu — don't ask the user for one.** The platform creates it: a page
+creates its own stream with `POST /stream` from the browser (an access token, see
+`references/webcaster.md`), as Instant Live Stream does on every run; for a test, create one
+with `scripts/create_stream.sh` (see "Create a stream"). Ask for a stream name only when the
+user wants to send to an existing stream. Never invent one.
+
+**HTTPS only.** Camera, microphone and WebRTC need a secure page: serve it over `https://`, also
+for local tests (self-signed recipe in `references/webcaster.md`), and make the page refuse plain
+http with a clear message (`if (location.protocol !== "https:") …`, disable Go live).
+
+**SDK.** `<script src="https://nanocosmos.github.io/webcaster/dist/nanostream.webcaster.js">` (always
+the latest release; show `WebcasterApiV6.VERSION` on the page), or download
+`dist/nanostream.webcaster.js` from https://github.com/nanocosmos/webcaster and put it next to the
+page for a fixed version. Copy config field names from the repo's `samples/`, not from
+`dist/*.d.ts` (the typings can lag: the SDK reads `inputCfg.mediaStreamCfg` and
+`inputCfg.broadcastCfg`, not `upstreamCfg`).
+
+## Build it step by step
+
+Build a Webcaster page in four stages. Each stage is a working page; deliver stage 1 first and add
+the next stage only when it is asked for (or when the user asked for the full page). Test each
+stage live (Go live, play the stream, Stop) before adding the next.
+
+**Keep one resolution for the whole stream: 640×480, at most 800 kbit/s.** A browser's WebRTC
+encoder lowers or raises the sent resolution on its own, in the middle of the stream, when
+bandwidth or CPU runs short. Streams that keep one resolution transcode and play most reliably;
+640×480 at 800 kbit/s lowers the risk of a switch, it does not rule it out. That is the fixed
+setting of stages 1 and 2 and the default of stage 3.
+
+### 1. Simple Webcaster — 640×480, 800 kbit/s
+
+Preview, Go live, Stop, a state line. Stream name from `?stream=` (a stream created in bintu, see
+above; or let the page create it, `references/webcaster.md`).
+
+```js
+const { Webcaster, HelperUtils } = window.WebcasterApiV6;
+const streamName = new URLSearchParams(location.search).get("stream"); // the ingest stream name from bintu
+
+const client = new Webcaster({
+  streamName,                                   // required at construction
+  inputCfg: {
+    mediaStreamCfg: { resolution: [640, 480], maxFramerate: 30 },
+    broadcastCfg: {
+      maxVideoBitrateBps: HelperUtils.kbps(800),
+      maxAudioBitrateBps: HelperUtils.kbps(64),
+      maxEncodingFramerate: 30,
+    },
+  },
+  reconnect: true,
+  previewVideoElId: "preview",                  // <video id="preview" autoplay muted playsinline>
+});
+client.onConnectionStateChange = (state) => showState(state);   // "connecting" | "connected" | "failed" …
+client.onError = (err) => showError(err);
+
+await client.setup();          // opens the camera; set all handlers before this
+await client.startPreview();
+// Go live:  await client.startBroadcast();
+// Stop:     await client.stopBroadcast();      // takes about a second; disable the button meanwhile
+addEventListener("pagehide", () => client.stopBroadcast());
+```
+
+Rules every stage needs:
+
+- **`connected` is not proof.** It means the browser's upstream is up, not that the stream name
+  is valid. Confirm with a player (or the bintu stream `state: live`) before saying it works.
+- **409 on `startBroadcast()`**: this stream name is already sending (another tab or encoder, or
+  a session that ended without Stop and is still timing out). Say so; stop the other or retry
+  shortly. Stop on `pagehide` keeps the name free.
+- **Stream with transcoding/ABR:** set `ingestUrl: "rtmp://bintu-vtrans.nanocosmos.de:1935/live"`
+  (the default is the passthrough host). Never copy `ingest.rtmp.url` from the bintu record
+  into `ingestUrl`: with live processing it points to another app (e.g. `/rec`).
+- **Camera errors:** tell the user why (blocked / none found / busy) — mapping in
+  `references/webcaster.md`.
+- **Safari + a player on the same page:** see `references/webcaster.md` (audio session).
+
+### 2. Minor metrics — RTT at least
+
+Show RTT, sent bitrate and sent resolution, from `onMetrics` (set before `setup()`):
+
+```js
+client.onMetrics = (m) => {
+  const s = m.rtcstats;                         // values can be NaN/undefined at first: show "–"
+  show("rtt", s.connection.rtt.value, "ms");
+  show("bitrate", s.video.bitrate.value, "kbit/s");
+  show("res", `${s.video.width.value}×${s.video.height.value}`);
+};
+```
+
+### 3. User-selectable quality
+
+A dropdown with presets; 640×480 / 800 kbit/s stays the default and first entry:
+
+| Preset | `resolution` | `maxVideoBitrateBps` |
+|---|---|---|
+| Standard (default) | `[640, 480]` | `kbps(800)` |
+| HD 540p | `[960, 540]` | `kbps(1200)` |
+| HD 720p | `[1280, 720]` | `kbps(1500)` |
+
+- The config is fixed at construction: a new preset means `dispose(true)` + a new `Webcaster` +
+  `setup()` / `startPreview()`. Disable the dropdown while live.
+- `resolution` is an *ideal* value — show what the camera really delivers
+  (`client.getMediaStreamSettings()`), not only the chosen preset.
+- Mark presets above the default as "may change resolution on weak connections" (see above).
+
+### 4. Quality indicators
+
+A traffic light from the stage 2 metrics, thresholds from the docs page "Stats and Metrics"
+(the worst value wins):
+
+| | good | medium | bad |
+|---|---|---|---|
+| RTT (`connection.rtt.value`, ms) | ≤ 150 | 150–250 | > 250 |
+| Packet loss (`connection.packetLoss.value`, %) | < 5 | 5–10 | > 10 |
+
+- **Resolution changed:** when `video.width`×`video.height` differs from the chosen preset while
+  live, show a warning ("the browser lowered the resolution — connection or CPU too weak") and
+  suggest a lower preset.
+- `video.sendDelay` (Chromium only) rising = the encoder can't keep up.
+- A bitrate well under the maximum is normal (static or dark picture) — don't flag it.
 
 # Live Playback with nanoStream Player
 
@@ -301,6 +462,19 @@ https://web.pages.gitlab.nanocosmos.cloud/multiplayer/multiplayer.html?bintu.pla
 
 The local nanoPlayer reference page is `player/player.html` (in this skill directory's `player/` subfolder, alongside `player-test.html`, `player-demo.html`, and `player/README.md`). Use it as the starting template when scaffolding a new player page — copy it, then strip or extend metrics/events/style as needed. Query strings work for both `file://` and `http(s)://` URLs.
 
+**Opening a player page for a stream means opening it WITH that stream.** When asked to open a
+player page (from this skill, a repo or the user's files) for a stream, the page must load and
+play that stream — not open empty or on its default stream. Pass the stream in the page's own
+URL parameter (`?stream=`, `?streamname=`, `?group.id=` — read the page to find which one).
+Do NOT rely on `open "file:///…/page.html?stream=…"` on macOS: `open` can drop the query string
+of a `file://` URL, and the page then opens without the stream. Serve the page over HTTP instead
+(`python3 -m http.server <free port> --bind 127.0.0.1` in its folder, run in the background; a
+page that contains a Webcaster must be served over HTTPS instead, see "Browser ingest with
+nanoStream Webcaster") and
+open `http://127.0.0.1:<port>/page.html?stream=…`. Check that the page actually picked the stream
+up (its stream field / log shows the name) before reporting it as open, and check that the
+stream is live (bintu `state`) so "nothing plays" isn't mistaken for a page bug.
+
 URL parameters:
 
 | Param      | Value                                  | Effect                                                                         |
@@ -334,7 +508,17 @@ Hard rules (these are the mistakes to avoid):
 
 - ALWAYS load **`nanoplayer.5.min.js`**, never `nanoplayer.4...`. Player 5 is current.
   `<script src="https://demo.nanocosmos.de/nanoplayer/api/release/nanoplayer.5.min.js"></script>`
+  This applies to **existing** player pages too, not only to ones you scaffold: before opening,
+  using or recommending any player page from a repo or the user's files, grep it for
+  `nanoplayer.4` (or any other non-5 player script) and switch it to `nanoplayer.5.min.js` first.
+  Do not open a page that loads player 4 and only mention it afterwards.
   Watch the closing `>` — `<script src="…"</script>` (missing `>`) silently breaks the page; nothing loads and `NanoPlayer` is undefined.
+- **Size the player's own element, not only a `<video>`.** Over MoQ, nanoPlayer 5 draws into a
+  `<canvas id="h5live-player">` at the stream's size (e.g. 960×540) inside the player div. CSS
+  that only targets `video` leaves that canvas at its native width: fine on a wide desktop box,
+  **cropped on a phone**. Scale both:
+  `#playerDiv canvas, #playerDiv video { width: 100%; height: 100%; object-fit: contain; }`.
+  Check pages at phone width (about 390 px) before calling the layout done.
 - Use the **bintu service form**: `defaults.service: "bintu"` + `general.serverDomain` for a single stream (by name), or `source.group` for an ABR group (by UUID). The player derives the connection URLs itself — do NOT hand-paste or invent connection paths. (An explicit `server.{websocket,hls,progressive}` form exists in the API but isn't needed for standard bintu playback.)
 - Security is **auto-detected from the token**: add `security: { jwtoken }` only when a JWT is present, otherwise `security: {}` for public. Don't build a separate secure/public mode switch.
 - The stream name goes in **`source.entries[].h5live.rtmp.streamname`** — not `params.stream.name`.
@@ -342,7 +526,7 @@ Hard rules (these are the mistakes to avoid):
 - **Don't duplicate the source object** for the name-vs-ID branches. Build a single base (`defaults`, `general`) and then attach either `source.entries = [...]` or `source.group = {...}` from a small `if` block. See `player/player.html` for the pattern.
 - **Never put `source.startIndex` or `source.options.adaption` next to `source.group`.** After resolving the group the player rebuilds `entries` and **overwrites `startIndex`** from `group.startQuality` (default: lowest rendition), and it **forces `adaption.rule: "deviationOfMean2"`** unless the rule is explicitly `none`/`deviationOfMean`. Both fields are dead weight there and mislead whoever reads the config. Set the starting rendition with `group.startQuality` (`high` | `medium-high` | `medium` | `medium-low` | `low`) and keep group configs to `group: { id, apiurl, security, startQuality }`.- **Don't reference array indices that don't exist** — `entries: [ {…streamNames[0]}, {…streamNames[1]}, {…streamNames[2]} ]` with a single-element array makes the player request `undefined`. Build entries with `.map(...)` over the actual stream list.
 - **`startIndex` (entries only) must be a valid index** into `entries`. Unset or out of range, the player starts on the **lowest** rendition (`entries.length - 1`; out-of-range also logs a config warning). Index `0` is the highest quality; for a multi-entry ABR list prefer a middle index.
-- **Don't ship placeholder metrics credentials** (`accountKey: "q3jhriuw…"` etc.) in a generated page — either omit the `metrics` block entirely or fill in real values. Bogus metrics don't block playback (verified live 2026-09-16: removing the block entirely did not fix an unrelated connection hang) but **without it, the player never sends a single H5Live analytics beacon** — `world/playtime`, `h5live/bufferingratio`, `h5live/views/browser` and similar routes stay permanently empty no matter how much real playback happens (see `nanostream-analytics`'s "Metrics depend on client-side reporting"). The `accountId: "nanocosmos"` / `accountKey: "q3jhriuw32hitufw32"` pair shipped in `player/player.html` is the nanocosmos-wide reporting key, not a per-customer secret — the correct organization is resolved server-side from the stream name itself, so this literal value is safe and correct to reuse as-is (not a placeholder to swap out).
+- **Don't ship placeholder metrics credentials** (`accountKey: "q3jhriuw…"` etc.) in a generated page — either omit the `metrics` block entirely or fill in real values. Bogus metrics don't block playback but **without it, the player never sends a single H5Live analytics beacon** — `world/playtime`, `h5live/bufferingratio`, `h5live/views/browser` and similar routes stay permanently empty no matter how much real playback happens (see `nanostream-analytics`'s "Metrics depend on client-side reporting"). The `accountId: "nanocosmos"` / `accountKey: "q3jhriuw32hitufw32"` pair shipped in `player/player.html` is the nanocosmos-wide reporting key, not a per-customer secret — the correct organization is resolved server-side from the stream name itself, so this literal value is safe and correct to reuse as-is (not a placeholder to swap out).
 
 Canonical minimal config (matches `player/player.html`):
 
@@ -378,11 +562,11 @@ Status comes from events: `onReady`, `onStreamInfo`, `onPlay`, `onPause`, `onErr
 
 #### `latencyControlMode` — the three valid values
 
-This is **not** an end-to-end latency target in seconds. All three modes are low-latency; the value only controls how tightly the player holds to the live edge vs. how much it favors smooth playback. Verified against `nanoplayer.5.min.js` (`Object.freeze({ CLASSIC, FAST_ADAPTIVE, BALANCED_ADAPTIVE })`) — there are exactly three:
+This is **not** an end-to-end latency target in seconds. All three modes are low-latency; the value only controls how tightly the player holds to the live edge vs. how much it favors smooth playback. There are exactly three:
 
 | Value (use the literal) | Behavior |
 | --- | --- |
-| `fastadaptive` | Tracks the live edge most aggressively — tightest hold on low latency. |
+| `fastadaptive` | Tracks the live edge most aggressively — tightest hold on low latency. Use it for pages that show off latency (a broadcaster's own monitor, latency demos). |
 | `balancedadaptive` | **Default.** Low latency with smoother playback. |
 | `classic` | Buffer-based — favors playback stability over the tightest edge tracking. |
 
@@ -418,7 +602,7 @@ All of these are **setup-time** — changing them after `setup()` requires a fre
 
 #### `source.options.switch` — additional fields beyond `timeout`
 
-Captured live from the actual object passed to `.setup()` on the hosted release demo (not from docs/guesswork): `options.switch` carries more than just `timeout`, and `options.adaption` carries more than just `rule`:
+A complete `options` object carries more than `switch.timeout` and `adaption.rule`:
 
 ```js
 options: {
@@ -427,7 +611,7 @@ options: {
 }
 ```
 
-`downStep` and `switch.{method,pauseOnError,forcePlay,fastStart}` aren't otherwise documented here yet. A normal scaffolded page (single entry or a group) needs no `source.options` at all — set `options.switch`/`options.adaption` only for a multi-entry `entries` list or when the page calls `switchStream`/`updateSource`; these extra fields are what the player itself defaults in when omitted, not something you need to set explicitly. Don't invent behavior for them beyond the field name until they're verified further.
+The player sets `adaption.downStep` and `switch.method`, `pauseOnError`, `forcePlay` and `fastStart` itself when they are omitted, so leave them out. A normal scaffolded page (single entry or a group) needs no `source.options` at all — set `options.switch`/`options.adaption` only for a multi-entry `entries` list or when the page calls `switchStream`/`updateSource`. Name these fields when a customer's config contains them; describe what they do only from the nanoPlayer documentation.
 
 #### Events & error handling (use these, don't poll)
 
@@ -447,17 +631,15 @@ race, not a style choice: `setup()` returns a Promise, and the SDK can fire `onR
 `onPlay` while or immediately after that promise resolves — before a `.then()` callback's microtask
 gets a chance to run and call `player.on(...)`. When that happens the events are silently missed, the
 underlying player and analytics can be working perfectly, but any UI driven off those events (e.g. a
-"connecting…" status label) never advances and looks permanently stuck. Verified live (2026-09-16) on
-a scaffolded page that had this exact bug — `world/playoutIngest`/`viewers/concurrent` showed real
-traffic the whole time, only the status label was wrong. Always pass events in the `events: {...}`
+"connecting…" status label) never advances and looks permanently stuck.
+Always pass events in the `events: {...}`
 key of the object given to `setup()` (as in the canonical config above and in `player/player.html` /
 `player-simple.html`), never as a post-hoc `.then(function () { player.on(...) })`.
 
 #### Player lifecycle: play / pause / stop / destroy — and what each does to the backend session
 
-**There is no `stop()` method.** The full public method list, confirmed against both
-`nanoplayer.5.min.js` and the official docs (`docs.nanocosmos.de/docs/nanoplayer/nanoplayer_api`,
-2026-09-16), is: `setup`, `destroy`, `play`, `pause`, `mute`, `unmute`, `setVolume`, `updateSource`,
+**There is no `stop()` method.** The full public method list (official docs:
+`docs.nanocosmos.net/docs/nanoplayer/nanoplayer_api`) is: `setup`, `destroy`, `play`, `pause`, `mute`, `unmute`, `setVolume`, `updateSource`,
 `switchStream`, `setAdaption`, `requestFullscreen`, `exitFullscreen`. `stop` is not among them —
 calling `player.stop()` throws `TypeError: player.stop is not a function`; if that's wrapped in a
 silent `try/catch` (an easy mistake), a "Stop" button will visibly do nothing and look broken with no
@@ -480,8 +662,7 @@ same action with different UI labels, or that Pause will make a "live viewer" di
 Don't default to `destroy()` + `new NanoPlayer(...)` + `setup()` when the goal is just to change what's
 playing — that fully rebuilds the player (DOM element, connection, event wiring) and causes a visible
 black-frame interruption. Two purpose-built methods exist for this, documented at
-`docs.nanocosmos.de/docs/nanoplayer/nanoplayer_api` (neither was in this skill before 2026-09-16):
-
+`docs.nanocosmos.net/docs/nanoplayer/nanoplayer_api`:
 - **`player.updateSource(source) ⇒ Promise<config|error>`** — loads a different stream/group into the
   *existing* player instance without a full rebuild. **`source` is a single argument** with the same
   shape as the `source` (plus `options`) passed to `setup()` — `entries`/`group`, `startIndex`,
@@ -548,7 +729,9 @@ source: {
 }
 ```
 
-Verified against `nanoplayer.5.min.js`: `source.group` reads `id`, `apiurl`, `security.jwtoken`, `startQuality`. `startQuality` maps to a rendition index by group size (official table: [stream group configuration](https://docs.nanocosmos.net/docs/nanoplayer/nanoplayer_feature_stream_group_configuration#examples-of-startquality-to-startindex-mapping)); an unknown value silently falls back to `low`. Security is auto-applied — add `security.jwtoken` only when a token exists, otherwise leave `{}` for public. The same rule applies to single-stream entries: presence of a JWT = secure, absence = public. Do not expose a separate "secure mode" switch; detect from the token.
+`source.group` reads `id`, `apiurl`, `security.jwtoken`, `startQuality`. `startQuality` maps to a rendition index by group size (official table: [stream group configuration](https://docs.nanocosmos.net/docs/nanoplayer/nanoplayer_feature_stream_group_configuration#examples-of-startquality-to-startindex-mapping)); an unknown value silently falls back to `low`. Security is auto-applied — add `security.jwtoken` only when a token exists, otherwise leave `{}` for public. The same rule applies to single-stream entries: presence of a JWT = secure, absence = public. Do not expose a separate "secure mode" switch; detect from the token.
+
+**Creating, listing or extending ABR streams in bintu** (a quality is a stream of its own, the original is the member whose `id` equals its `streamgroup`, ABR on = more than one member in `GET /stream/{id}/group`, at most three extra qualities, no new qualities while the stream is live), and an Automatic / Manual quality switch on one player: read `references/abr-stream-groups.md` first.
 
 
 # nanoStream Bintu API
@@ -556,9 +739,55 @@ Verified against `nanoplayer.5.min.js`: `source.group` reads `id`, `apiurl`, `se
 Backend for stream management.
 Idea: create a stream, get an ingest url and stream name, ingest with a live encoder like OBS, play back with the dashboard, demo player or sample code on your own homepage.
 
-Docs: https://docs.nanocosmos.net/docs/cloud/cloud_overview
+Docs: https://docs.nanocosmos.net/docs/cloud/cloud_overview and https://docs.nanocosmos.net/docs/cloud/bintu_api
 
 Bintu API Docs: https://doc.pages.nanocosmos.de/bintuapi-docs
+
+## Create a stream
+
+You need a stream before anything can be sent or played. If the user has none, create one —
+never make up a stream name.
+
+**Dashboard (no code):** https://dashboard.nanostream.cloud → create a new stream → copy the
+stream name and ingest URL. Guide: https://docs.nanocosmos.net/docs/dashboard/start_streaming
+
+**Script:** `scripts/create_stream.sh` creates a stream with your organisation's API key
+(`BINTU_API_KEY`, Dashboard → Organisation) or an access token (`NANO_API_TOKEN`), read from the
+environment or `.env` (`~/.config/nanocosmos/.env`):
+
+```bash
+scripts/create_stream.sh                          # passthrough stream
+scripts/create_stream.sh -T webcaster -T test     # with tags
+scripts/create_stream.sh -p vtrans2-852x480x800x25 -p vtrans2-640x360x400x25   # ABR
+scripts/create_stream.sh -n                       # dry run: show the request
+scripts/create_stream.sh -j                       # full JSON response
+```
+
+Add `-P replay,rec` for live processing (HLS replay + MP4 recording, no duration limit; body
+`"processing": [{"id": "replay", "duration": null}, {"id": "rec", "duration": null}]`).
+It prints the stream ID, the ingest URL + name, the playout name and a demo-player link. Creating
+a stream is a write to the user's organisation: do it when the user asked for a stream (or for a
+setup that needs one), and report the new stream name.
+
+**API:** `POST https://bintu.nanocosmos.de/stream` with header `x-bintu-apikey` (or
+`x-bintu-token` for an access token). Body fields are optional: `tags` (array of strings),
+`transcodes` (array of `{ "profile": "vtrans2-…" }` for ABR) and `processing` (array of
+`{ "id": "replay" | "rec" | …, "duration": null }`; an organisation may only use the ids in its
+`allowedOpcodes` from `GET /organisation`). The same API also answers at
+`https://bintu.nanostream.cloud`; the docs use `https://bintu.nanocosmos.de`.
+
+```bash
+curl https://bintu.nanocosmos.de/stream \
+  -H 'content-type: application/json' -H 'accept: application/json' \
+  -H "x-bintu-apikey: $BINTU_API_KEY" \
+  --data-raw '{"tags": ["webcaster"]}'
+```
+
+The response is the stream record (top level, no wrapper): `id` (UUID), `state` (`created` until
+something is ingested, then `live`), `tags`, `ingest.rtmp.url` + `ingest.rtmp.streamname`
+(publish side, for OBS/ffmpeg/Webcaster), and `playout.rtmp[0].streamname` (for playback, see
+next section). For a new passthrough stream both names are the same. Full schema:
+https://doc.pages.nanocosmos.de/bintuapi-docs/#operation/Create%20Stream
 
 ## Stream record: ingest vs. playout stream names — use the PLAYOUT name for playback
 
@@ -571,8 +800,7 @@ to be the same string:
   name. This is what goes into player configs, demo-player URLs, emulated MP4/M3U8 URLs,
   ffplay pulls and playback probes.
 
-Rules (verified 2026-10-12 against the live API):
-
+Rules:
 - **For playback, always read the first playout entry's name** — never the ingest name.
   Ingest and playout names can differ; a player given the ingest name may play nothing.
 - The public, keyless `GET https://bintu.nanocosmos.de/stream/<id-or-name>` route returns
@@ -581,6 +809,13 @@ Rules (verified 2026-10-12 against the live API):
   `ingest` and the other fields; a key of another org gets the request rejected (403)
   where the anonymous one succeeds. Code that reads `stream.ingest.rtmp.streamname`
   from a keyless read of that route throws on every stream.
+- **Polling whether a stream is live** (waiting for an encoder, a "Live" badge): call
+  `GET https://bintu.nanocosmos.de/stream/<id-or-name>?profile=player` **with no API key or
+  token header**, and read `state` (`live`, `created`, `ended`). No credential means no load
+  on the token check, and `profile=player` leaves out VOD and other extras. Read the full
+  record (with credentials) once, to draw the page, and merge only `state` from the polls.
+  Poll every few seconds (5 s is plenty), one request at a time, and not while the browser
+  tab is hidden.
 - Unknown stream: a well-formed but unknown name or UUID answers **404** `Stream not found`
   (code 3001); only a malformed name answers 403 `Access denied` (code 2001).
 - The UUID in `playout.*[].id` / `streamgroup` is the same ID the player's `source.group.id`
