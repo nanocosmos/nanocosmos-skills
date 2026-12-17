@@ -52,7 +52,7 @@ Condensed flow:
 
 ### Securing multi-operator deployments
 
-For distributing branded outputs to many operators/partners: secure each target stream with **JWT playback tokens** scoped to a single stream with a defined expiration — one operator's access can be revoked without affecting the others. **nanoStream Guardian** (Analytics dashboard) adds per-stream IP, referrer, and geographic restrictions plus session termination. The shared studio ingest feed is never exposed downstream. See the stream-diagnostics skill's *Security and Playback Tokens* and *Geo-Restriction and Regional Access* references, https://docs.nanocosmos.net/docs/cloud/guardian and https://docs.nanocosmos.net/docs/nanoplayer/nanoplayer_token_security
+For distributing branded outputs to many operators/partners: secure each target stream with **JWT playback tokens** scoped to a single stream with a defined expiration — one operator's access can be revoked without affecting the others. **nanoStream Guardian** (Analytics dashboard) adds IP/CIDR and referrer rules for the whole organisation plus session termination (no geographic rules). The shared studio ingest feed is never exposed downstream. See the stream-diagnostics skill's *Security and Playback Tokens* and *Geo-Restriction and Regional Access* references, https://docs.nanocosmos.net/docs/cloud/guardian and https://docs.nanocosmos.net/docs/nanoplayer/nanoplayer_token_security
 
 ### Pricing
 

@@ -3,10 +3,10 @@ name: "nanostream-development"
 description: "Manage Live Streams for the nanocosmos platform (nanoStream core), including live playback and browser ingest. Use for ANY nanoPlayer / NanoPlayer work: building, editing or opening a player page, test page, statistics or demo page, player config (setup, source, entries, group, jwtoken), embedding the player, playing a stream by name or ID; for nanoStream Webcaster pages that send a camera, microphone or screen from the browser (WebRTC ingest, webcaster/broadcast/go-live pages); for creating streams in bintu (Dashboard or API, scripts/create_stream.sh); test streams with ffmpeg, and the bintu stream API. Always nanoplayer.5.min.js, never player 4; start from the templates in player/. Docs: docs.nanocosmos.net."
 license: (c) nanocosmos
 metadata:
-  version: 1.4.0
+  version: 1.4.8
   author: nanocosmos
   category: streaming
-  updated: 2026-11-20
+  updated: 2026-12-16
 ---
 
 # nanoStream Context
@@ -37,10 +37,10 @@ you guess. The full page list is in `https://docs.nanocosmos.net/sitemap.xml`.
 | Webcaster SDK + samples (download) | https://github.com/nanocosmos/webcaster |
 | Create a stream (Dashboard) | https://docs.nanocosmos.net/docs/dashboard/start_streaming |
 | bintu API (create stream, auth header) | https://docs.nanocosmos.net/docs/cloud/bintu_api |
-| bintu REST reference (all routes, response schemas) | https://doc.pages.nanocosmos.de/bintuapi-docs |
+| bintu REST reference (all routes, response schemas) | https://api.nanostream.cloud/docs/bintu/ |
 | ABR / transcoding | https://docs.nanocosmos.net/docs/dashboard/abr_transcoding |
 
-`doc.pages.nanocosmos.de/bintuapi-docs` is a different site (the bintu REST reference) and stays as is.
+`api.nanostream.cloud/docs/bintu/` is a different site (the bintu REST reference) and stays as is.
 Webcaster v5 pages live under `/docs/webrtc-v5/`; build new pages on v6 (`/docs/webrtc/`).
 
 **For any doubt or update about player API behavior (method signatures, params, events), check the
@@ -105,6 +105,30 @@ when you start it from an agent, run it in the background and stop it when done.
 `Publishing denyed by notify event handler` from the server means the ingest
 was rejected for that stream name (unknown, disabled or already in use) — check
 the stream in the Dashboard / bintu API; it is not an ffmpeg problem.
+
+## Several test streams at once, shown in the multiplayer
+
+`scripts/multi_test_streams.sh` (bash) and `scripts/multi_test_streams.mjs` (Node 18+, no
+dependencies) do the whole round trip: create the streams in bintu (or take existing names),
+start one ffmpeg per stream, poll bintu until every stream is `live`, then open the multiplayer
+with all of them. Defaults: 5 streams, test pattern, 320x240, 25 fps, 300 kbit/s, tag
+`multi-test`. Ctrl-C stops all ffmpeg processes.
+
+```bash
+scripts/multi_test_streams.sh                          # 5 new streams
+scripts/multi_test_streams.sh 3                        # 3 new streams
+scripts/multi_test_streams.sh -c 3 -t 600              # 3 streams for 10 minutes
+scripts/multi_test_streams.sh XXXXX-AAAAA XXXXX-BBBBB  # existing streams, no API key needed
+node scripts/multi_test_streams.mjs --count 5 --size 320x240
+node scripts/multi_test_streams.mjs --dry-run          # show requests and ffmpeg commands
+```
+
+Bash options: `-c` count, `-i` input (presets of `send_test_stream.sh`, a file or URL; looped),
+`-S` size, `-r` fps, `-b` bitrate, `-T` tag, `-H stream|vtrans` / `-U` ingest base, `-t` seconds,
+`-w` live wait, `-O` don't open the browser, `-n` dry run. The Node script takes the same as long
+options (`--count`, `--input`, `--size`, `--fps`, `--bitrate`, `--tag`, `--host`, `--ingest`,
+`--duration`, `--wait`, `--no-open`, `--dry-run`). Creating streams needs `BINTU_API_KEY` or
+`NANO_API_TOKEN`, the token preferred (same lookup as `create_stream.sh`). From an agent, run it in the background.
 
 ## Manual ffmpeg call
 
@@ -216,8 +240,7 @@ Rules every stage needs:
   a session that ended without Stop and is still timing out). Say so; stop the other or retry
   shortly. Stop on `pagehide` keeps the name free.
 - **Stream with transcoding/ABR:** set `ingestUrl: "rtmp://bintu-vtrans.nanocosmos.de:1935/live"`
-  (the default is the passthrough host). Never copy `ingest.rtmp.url` from the bintu record
-  into `ingestUrl`: with live processing it points to another app (e.g. `/rec`).
+  (the default is the passthrough host). Without transcoding, the default ingest works.
 - **Camera errors:** tell the user why (blocked / none found / busy) — mapping in
   `references/webcaster.md`.
 - **Safari + a player on the same page:** see `references/webcaster.md` (audio session).
@@ -440,10 +463,13 @@ organisation** instead of taking an explicit stream list:
 https://web.pages.gitlab.nanocosmos.cloud/multiplayer/multiplayer.html?bintu.playerkey=XXXXX&jwtoken=YYYYY
 ```
 
+- **Build the link with the nanostream-diagnostics skill's
+  `scripts/get_multiplayer_url.sh`** (`--tags`, `--state`, `--layout`, `--open`):
+  it reads the player key and, for a token-secured organisation, adds the JWT.
 - **Prefer `bintu.playerkey=`** — the organisation's player key is read-only
   (stream discovery only) and safe to embed in shared URLs. It is the
-  `playerKey` field of the org record (`GET https://bintu.nanocosmos.de/organisation`
-  with the org API key, or from the Dashboard).
+  `playerKey` field of the org record (`GET https://bintu.nanostream.cloud/organisation`
+  with the org API key, or from the Dashboard), a plain string there.
 - `bintu.apikey=` works too, but the org API key grants full stream
   management — do NOT put it in shared links; use it only for private tests.
   If both are given, the API key wins (its API response is richer: stream
@@ -543,7 +569,7 @@ const source = {
 source.entries = [{ h5live: { rtmp: { streamname: "XXXXX-YYYYY" }, security } }];
 
 // OR — group / stream ID (UUID) — resolved via the bintu API
-// source.group = { id: "b6638d50-3581-4349-8fb2-59b3406c2dde", apiurl: "https://bintu.nanocosmos.de", security, startQuality: "medium" };
+// source.group = { id: "b6638d50-3581-4349-8fb2-59b3406c2dde", apiurl: "https://bintu.nanostream.cloud", security, startQuality: "medium" };
 
 const player = new NanoPlayer("playerDiv");
 player.setup({
@@ -593,12 +619,40 @@ Whether playback is adaptive at all depends on the **source having multiple rend
 | Key | Type | Notes |
 | --- | --- | --- |
 | `faststart` | boolean | Start playback close to the live edge for a faster join. Default `true`. Safe to expose as a toggle. |
-| `enableMediaOverQuic` | boolean | Opt in to the Media-over-QUIC (MOQ) transport; falls back to WebSocket when off. Unrelated to `latencyControlMode`. Default `true` in our demos. |
+| `enableMediaOverQuic` | boolean | Media-over-QUIC (MOQ) transport, **on by default** (player default `true`, every config); set `false` to use WebSocket only. Falls back to WebSocket automatically where MOQ isn't available. Unrelated to `latencyControlMode`. |
 | `enableQuicConnectionProbe` | boolean | Probes QUIC connectivity as part of the MOQ setup path. Seen set alongside `enableMediaOverQuic: true` on the hosted release demo's actual config — pair the two rather than setting one without the other. |
 | `autoplay` / `automute` / `muted` | boolean | Browser autoplay policies require muted autoplay — keep `automute`/`muted` on with `autoplay`. |
-| `metadata` | boolean | Deliver in-band metadata events. |
+| `metadata` | boolean | Deliver in-band metadata events (`onMetaData`): timecode and timed metadata, see below. |
 
 All of these are **setup-time** — changing them after `setup()` requires a fresh `setup()` (destroy + re-create) to take effect. In a UI, restart the player when any such toggle changes.
+
+#### Timecode and timed metadata (`onMetaData`)
+
+Docs: https://docs.nanocosmos.net/docs/cloud/bintu_stream_tags#timecode-and-timed-metadata
+
+Two ways a stream carries metadata to the player. Neither is a stream tag:
+
+- **Server-side timecode** (a nanocosmos timestamp, no custom data): switched on **per
+  stream**: "Add timecode" when creating the stream in the Dashboard, or "Set Timecode" in the
+  bintu API. Interval 500 ms to
+  3,600,000 ms, default 2,000 ms (1,000 to 5,000 recommended). **Restart the stream after
+  enabling it.** RTMP and SRT ingest.
+- **Encoder-side metadata** (your own payload): the encoder sends AMF `onFI` messages.
+  **RTMP only** (AMF is not part of SRT). Other AMF types such as
+  `onTextData` are not delivered; H.264 SEI timecodes are passed through but do not reach the page.
+
+In the player, both arrive the same way:
+
+```js
+player.setup({ source, playback: { metadata: true /* , … */ } });
+player.on('onMetaData', (event) => {
+  console.log(event.data);   // the timecode or your payload; the timecode arrives as handler "onFI"
+});
+```
+
+Quick check without code: add `&metadata=1` to the demo player URL. A live example that shows each
+timecode as it arrives (wallclock date and time, stream time, raw payload):
+https://web.pages.gitlab.nanocosmos.cloud/metadata-demo/nanoplayer-metadata-demo.html
 
 #### `source.options.switch` — additional fields beyond `timeout`
 
@@ -619,9 +673,8 @@ Wire these on the top-level `events` object passed to `setup()`:
 
 - `onReady` — config accepted, connecting.
 - `onStreamInfo` — stream found, buffering.
-- `onStreamInfoError` — **stream not found / offline.** Surface this; otherwise an offline stream just hangs on "connecting".
 - `onPlay` / `onPause` — drive play/pause UI state from these, not from your own click handler optimism.
-- `onError` — read `e.data.message` first (human-readable), then fall back to `e.data.code` / `e.data.error`.
+- `onError` — read `e.data.message` first (human-readable), then fall back to `e.data.code` / `e.data.error`. **Stream not found / offline arrives here** (codes 2001–2003, or 4xxx) — surface it, otherwise an offline stream just hangs on "connecting". There is no `onStreamInfoError` event.
 - `onStats` — `e.data.stats` carries live metrics (latency/bitrate/buffer); use this instead of polling a getter.
 
 Also guard setup: check `typeof NanoPlayer !== "undefined"` (CDN/offline) and validate the stream name/ID is non-empty before calling `setup()`.
@@ -676,7 +729,7 @@ black-frame interruption. Two purpose-built methods exist for this, documented a
   ```js
   player.updateSource({
     entries: [{ h5live: { rtmp: { streamname: "NEW-STREAM" }, security: {} } }]
-    // or: group: { id: "uuid", apiurl: "https://bintu.nanocosmos.de", security: {} }
+    // or: group: { id: "uuid", apiurl: "https://bintu.nanostream.cloud", security: {} }
   }).then(function (config) {
     console.log("update source ok: " + JSON.stringify(config));
   }, function (error) {
@@ -741,7 +794,7 @@ Idea: create a stream, get an ingest url and stream name, ingest with a live enc
 
 Docs: https://docs.nanocosmos.net/docs/cloud/cloud_overview and https://docs.nanocosmos.net/docs/cloud/bintu_api
 
-Bintu API Docs: https://doc.pages.nanocosmos.de/bintuapi-docs
+Bintu API Docs: https://api.nanostream.cloud/docs/bintu/
 
 ## Create a stream
 
@@ -751,8 +804,9 @@ never make up a stream name.
 **Dashboard (no code):** https://dashboard.nanostream.cloud → create a new stream → copy the
 stream name and ingest URL. Guide: https://docs.nanocosmos.net/docs/dashboard/start_streaming
 
-**Script:** `scripts/create_stream.sh` creates a stream with your organisation's API key
-(`BINTU_API_KEY`, Dashboard → Organisation) or an access token (`NANO_API_TOKEN`), read from the
+**Script:** `scripts/create_stream.sh` creates a stream with an expiring access token
+(`NANO_API_TOKEN`, preferred when both are set) or your organisation's API key (`BINTU_API_KEY`,
+Dashboard → Organisation), read from the
 environment or `.env` (`~/.config/nanocosmos/.env`):
 
 ```bash
@@ -769,15 +823,16 @@ It prints the stream ID, the ingest URL + name, the playout name and a demo-play
 a stream is a write to the user's organisation: do it when the user asked for a stream (or for a
 setup that needs one), and report the new stream name.
 
-**API:** `POST https://bintu.nanocosmos.de/stream` with header `x-bintu-apikey` (or
+**API:** `POST https://bintu.nanostream.cloud/stream` with header `x-bintu-apikey` (or
 `x-bintu-token` for an access token). Body fields are optional: `tags` (array of strings),
 `transcodes` (array of `{ "profile": "vtrans2-…" }` for ABR) and `processing` (array of
 `{ "id": "replay" | "rec" | …, "duration": null }`; an organisation may only use the ids in its
-`allowedOpcodes` from `GET /organisation`). The same API also answers at
-`https://bintu.nanostream.cloud`; the docs use `https://bintu.nanocosmos.de`.
+`allowedOpcodes` from `GET /organisation`). The primary host is
+`https://bintu.nanostream.cloud` (since 2026-11-30); the former host `https://bintu.nanocosmos.de`
+still answers with the same API, and the player still uses it as its `apiurl` default.
 
 ```bash
-curl https://bintu.nanocosmos.de/stream \
+curl https://bintu.nanostream.cloud/stream \
   -H 'content-type: application/json' -H 'accept: application/json' \
   -H "x-bintu-apikey: $BINTU_API_KEY" \
   --data-raw '{"tags": ["webcaster"]}'
@@ -787,7 +842,7 @@ The response is the stream record (top level, no wrapper): `id` (UUID), `state` 
 something is ingested, then `live`), `tags`, `ingest.rtmp.url` + `ingest.rtmp.streamname`
 (publish side, for OBS/ffmpeg/Webcaster), and `playout.rtmp[0].streamname` (for playback, see
 next section). For a new passthrough stream both names are the same. Full schema:
-https://doc.pages.nanocosmos.de/bintuapi-docs/#operation/Create%20Stream
+https://api.nanostream.cloud/docs/bintu/#operation/Create%20Stream
 
 ## Stream record: ingest vs. playout stream names — use the PLAYOUT name for playback
 
@@ -803,19 +858,21 @@ to be the same string:
 Rules:
 - **For playback, always read the first playout entry's name** — never the ingest name.
   Ingest and playout names can differ; a player given the ingest name may play nothing.
-- The public, keyless `GET https://bintu.nanocosmos.de/stream/<id-or-name>` route returns
+- The public, keyless `GET https://bintu.nanostream.cloud/stream/<id-or-name>` route returns
   **no top-level `ingest` object at all** (and no `tags`/`transcoding`) — for every stream,
   secure or not. Only the playout block is there. The stream's *own* org API key adds
   `ingest` and the other fields; a key of another org gets the request rejected (403)
   where the anonymous one succeeds. Code that reads `stream.ingest.rtmp.streamname`
   from a keyless read of that route throws on every stream.
 - **Polling whether a stream is live** (waiting for an encoder, a "Live" badge): call
-  `GET https://bintu.nanocosmos.de/stream/<id-or-name>?profile=player` **with no API key or
+  `GET https://bintu.nanostream.cloud/stream/<id-or-name>?profile=player` **with no API key or
   token header**, and read `state` (`live`, `created`, `ended`). No credential means no load
   on the token check, and `profile=player` leaves out VOD and other extras. Read the full
   record (with credentials) once, to draw the page, and merge only `state` from the polls.
-  Poll every few seconds (5 s is plenty), one request at a time, and not while the browser
-  tab is hidden.
+  Poll every 4 s (never under 2 s), one request at a time, each request limited to 10 s, and
+  not while the browser tab is hidden (on a server: only while the room using the stream is
+  open). After 3 failed requests in a row the state is stale: say so, keep the last state, and
+  keep polling. A 404 means the stream is gone: stop.
 - Unknown stream: a well-formed but unknown name or UUID answers **404** `Stream not found`
   (code 3001); only a malformed name answers 403 `Access denied` (code 2001).
 - The UUID in `playout.*[].id` / `streamgroup` is the same ID the player's `source.group.id`

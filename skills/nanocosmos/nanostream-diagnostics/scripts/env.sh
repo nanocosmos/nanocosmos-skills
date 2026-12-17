@@ -32,38 +32,42 @@
 
 ENV_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-if [ -z "${BINTU_API_KEY}" ] || [ -z "${FFPROBE_PATH}" ]; then
+# Loads a .env like `source` and exports its keys (set -a). Accepts Windows line ends
+# and spaces around "=" (KEY = value), as env.py does.
+load_env_file() {
+  set -a
+  eval "$(tr -d '\r' < "$1" | sed -E 's/^[[:space:]]*(export[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*)[[:space:]]*=[[:space:]]*/\1\2=/')"
+  set +a
+}
+
+if [ -z "${BINTU_API_KEY:-}" ] || [ -z "${FFPROBE_PATH:-}" ]; then
   # a credential the caller already set wins over the .env file -- e.g.
   # BINTU_API_KEY="$KEY" bash scripts/get_stream_config.sh ... or a wrapper
   # that sets the key per call must not be overridden by the repo-root .env
-  _PRESET_BINTU_API_KEY="${BINTU_API_KEY}"
-  _PRESET_NANO_API_TOKEN="${NANO_API_TOKEN}"
-  if [ -n "${NANOCOSMOS_ENV_FILE}" ]; then
-    _ENV_CANDIDATES=("${NANOCOSMOS_ENV_FILE}")
+  _PRESET_BINTU_API_KEY="${BINTU_API_KEY:-}"
+  _PRESET_NANO_API_TOKEN="${NANO_API_TOKEN:-}"
+  if [ -n "${NANOCOSMOS_ENV_FILE:-}" ]; then
+    _ENV_CANDIDATES=("${NANOCOSMOS_ENV_FILE:-}")
   else
-    _ENV_CANDIDATES=("${ENV_SCRIPT_DIR}/.env" "${ENV_SCRIPT_DIR}/../.env" "${XDG_CONFIG_HOME:-${HOME}/.config}/nanocosmos/.env" "${PWD}/.env")
+    _ENV_CANDIDATES=("${ENV_SCRIPT_DIR:-}/.env" "${ENV_SCRIPT_DIR:-}/../.env" "${XDG_CONFIG_HOME:-${HOME:-}/.config}/nanocosmos/.env" "${PWD:-}/.env")
   fi
   for CANDIDATE in "${_ENV_CANDIDATES[@]}"; do
-    if [ -f "${CANDIDATE}" ]; then
-      ENV_FILE_DIR="$(cd "$(dirname "${CANDIDATE}")" && pwd)"
-      # set -a exports everything the .env defines, so child processes
-      # (e.g. get_stream_config.py / parse_probe_output.py) see the keys too
-      set -a
-      source "${CANDIDATE}"
-      set +a
+    if [ -f "${CANDIDATE:-}" ]; then
+      ENV_FILE_DIR="$(cd "$(dirname "${CANDIDATE:-}")" && pwd)"
+      load_env_file "${CANDIDATE:-}"
       break
     fi
   done
-  [ -n "${_PRESET_BINTU_API_KEY}" ] && BINTU_API_KEY="${_PRESET_BINTU_API_KEY}"
-  [ -n "${_PRESET_NANO_API_TOKEN}" ] && NANO_API_TOKEN="${_PRESET_NANO_API_TOKEN}"
+  [ -n "${_PRESET_BINTU_API_KEY:-}" ] && BINTU_API_KEY="${_PRESET_BINTU_API_KEY:-}"
+  [ -n "${_PRESET_NANO_API_TOKEN:-}" ] && NANO_API_TOKEN="${_PRESET_NANO_API_TOKEN:-}"
   unset _PRESET_BINTU_API_KEY _PRESET_NANO_API_TOKEN _ENV_CANDIDATES
 fi
 
 # Guarantee the values are exported even when they came from the parent shell
-if [ -n "${BINTU_API_KEY}" ]; then
+if [ -n "${BINTU_API_KEY:-}" ]; then
   export BINTU_API_KEY
 fi
-if [ -n "${NANO_API_TOKEN}" ]; then
+if [ -n "${NANO_API_TOKEN:-}" ]; then
   export NANO_API_TOKEN
 fi
 
@@ -72,29 +76,29 @@ fi
 # accepted as an alternative to the raw API key on all bintu read routes,
 # and is the recommended best practice wherever the credential leaves your
 # shell. BINTU_AUTH_HEADER carries whichever credential is available, as a
-# complete header line for curl:  --header "${BINTU_AUTH_HEADER}"
+# complete header line for curl:  --header "${BINTU_AUTH_HEADER:-}"
 # The raw API key wins when both are set (it can do strictly more).
 #
 # Set ENV_SH_REQUIRE_KEY=1 before sourcing for scripts that need the real
 # API key even when a token exists — e.g. minting tokens via CTS, which
 # authenticates with x-bintu-apikey only.
-if [ -n "${BINTU_API_KEY}" ]; then
-  BINTU_AUTH_HEADER="x-bintu-apikey: ${BINTU_API_KEY}"
-elif [ -n "${NANO_API_TOKEN}" ]; then
-  BINTU_AUTH_HEADER="x-bintu-token: ${NANO_API_TOKEN}"
+if [ -n "${BINTU_API_KEY:-}" ]; then
+  BINTU_AUTH_HEADER="x-bintu-apikey: ${BINTU_API_KEY:-}"
+elif [ -n "${NANO_API_TOKEN:-}" ]; then
+  BINTU_AUTH_HEADER="x-bintu-token: ${NANO_API_TOKEN:-}"
 else
   BINTU_AUTH_HEADER=""
 fi
 export BINTU_AUTH_HEADER
 
-if [ -n "${ENV_SH_REQUIRE_KEY}" ] && [ -z "${BINTU_API_KEY}" ]; then
+if [ -n "${ENV_SH_REQUIRE_KEY:-}" ] && [ -z "${BINTU_API_KEY:-}" ]; then
   echo "error: this script needs the real org API key (a NANO_API_TOKEN is not enough here)" >&2
   echo "hint: add BINTU_API_KEY=<your orga API key> to ~/.config/nanocosmos/.env or a .env next to the scripts (see scripts/.env.example; scripts/init_env.sh creates it)" >&2
   return 1 2>/dev/null || exit 1
 fi
 
-if [ -z "${BINTU_API_KEY}" ] && [ -z "${NANO_API_TOKEN}" ] && [ -z "${ENV_SH_OPTIONAL_KEY}" ]; then
-  if [ -n "${ENV_SH_PUBLIC_FALLBACK}" ]; then
+if [ -z "${BINTU_API_KEY:-}" ] && [ -z "${NANO_API_TOKEN:-}" ] && [ -z "${ENV_SH_OPTIONAL_KEY:-}" ]; then
+  if [ -n "${ENV_SH_PUBLIC_FALLBACK:-}" ]; then
     echo "warning: neither BINTU_API_KEY nor NANO_API_TOKEN set or found in any .env -- falling back to the public (keyless) bintu stream route" >&2
     echo "hint: add BINTU_API_KEY=<your orga API key> to ~/.config/nanocosmos/.env or a .env next to the scripts (see scripts/.env.example; scripts/init_env.sh creates it) for the authenticated lookup" >&2
   else
@@ -108,8 +112,8 @@ fi
 # FFPROBE_PATH (as commonly written in .env) is anchored to the directory
 # .env was found in -- not the caller's $PWD -- so those scripts work from
 # any directory.
-if [ -n "${FFPROBE_PATH}" ] && [ -n "${ENV_FILE_DIR}" ] && [[ "${FFPROBE_PATH}" != /* ]]; then
-  FFPROBE_PATH="${ENV_FILE_DIR}/${FFPROBE_PATH}"
+if [ -n "${FFPROBE_PATH:-}" ] && [ -n "${ENV_FILE_DIR:-}" ] && [[ "${FFPROBE_PATH:-}" != /* ]]; then
+  FFPROBE_PATH="${ENV_FILE_DIR:-}/${FFPROBE_PATH:-}"
 fi
 FFPROBE_PATH="${FFPROBE_PATH:-ffprobe}"
 export FFPROBE_PATH

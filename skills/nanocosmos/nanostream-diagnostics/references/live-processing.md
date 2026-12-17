@@ -29,14 +29,14 @@ severity_default: LOW
 A customer asks about nanoStream's **Live Processing** feature suite — Cloud Recording, Replay (clip-and-share), Thumbnails, or Motionclip — including how to enable it, retrieve VOD assets via API, recording length limits, trimming, or ABR playback of recorded content.
 
 **Live Processing vs. Classic VOD:** these are two distinct recording mechanisms — don't conflate them.
-- **Classic VOD** (`rtmp` `/rec/` app): the older mechanism, starts/stops with the stream, 4GB file size limit. **Not the recommended approach for new setups** — superseded by Live Processing.
+- **Classic VOD** (`rtmp` `/rec/` app): the older mechanism, starts/stops with the stream, 4GB file size limit. **Deprecated** — superseded by Live Processing; use Live Processing for new setups.
 - **Live Processing recording** (`rec` opcode): the current, recommended mechanism. Enabled per stream via Dashboard or Bintu API, segments every 1 hour by design (see below), duration is customer-configurable but always auto-segmented.
 
 If a customer is choosing between the two for a new setup, recommend Live Processing recording — only mention Classic VOD to explain legacy behavior or when a customer is already relying on it.
 
 ### Key Concepts
 
-**Enabling is per stream, not per group.** The [processing API](https://doc.pages.nanocosmos.de/bintuapi-docs/#operation/processing) enables/disables Live Processing (recording, thumbnails, motionclip) on one stream at a time. For a `group`/`daisy` setup with a passthrough + N transcode profiles, enabling recording on all of them requires **N+1 separate API calls** — there is no single group-level call.
+**Enabling is per stream, not per group.** The [processing API](https://api.nanostream.cloud/docs/bintu/#operation/processing) enables/disables Live Processing (recording, thumbnails, motionclip) on one stream at a time. For a `group`/`daisy` setup with a passthrough + N transcode profiles, enabling recording on all of them requires **N+1 separate API calls** — there is no single group-level call.
 
 **Recordings auto-segment every 1 hour.** This is **by design**, not a bug — even if a longer `duration` is explicitly requested (e.g. 12 hours), MP4 recordings still cut into ~1-hour segments (or part thereof), distinguished by a timestamp suffix in the filename. **This is not documented in the public reference docs** — if a customer reports "my recording won't go past 1 hour," this is the expected, by-design answer, not a bug report.
 
@@ -60,7 +60,7 @@ If a customer is choosing between the two for a new setup, recommend Live Proces
 
 ### VOD Asset URL Reference
 
-Retrieved via the [Stream Info API](https://doc.pages.nanocosmos.de/bintuapi-docs/#operation/Stream%20Info):
+Retrieved via the [Stream Info API](https://api.nanostream.cloud/docs/bintu/#operation/Stream%20Info):
 
 | Processing | Stream Info field | Filename pattern | Description |
 |---|---|---|---|

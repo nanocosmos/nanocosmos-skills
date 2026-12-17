@@ -1,0 +1,8 @@
+{
+  "version": "3.0.0",
+  "built": "2026-12-17T15:19:25.275Z",
+  "operations": 30,
+  "specSha256": "8d1ce4432edc9b5e1fb4676b486f0289861686c36696b6c79e939593b9a9ed6b",
+  "catalog": "catalog.md",
+  "cards": "cards/"
+}

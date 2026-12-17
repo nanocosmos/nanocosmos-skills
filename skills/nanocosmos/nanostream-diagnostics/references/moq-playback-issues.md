@@ -29,7 +29,7 @@ MOQ (Media over QUIC) is nanocosmos's playback transport, stable and rolled out 
 ### How MOQ is selected
 
 - Two player config parameters control it, both in the `playback` object and both default **enabled**: `enableMediaOverQuic` (MOQ playback itself) and `enableQuicConnectionProbe` (probes WebTransport/QUIC connectivity during setup). They are meant to work as a pair.
-- MOQ requires the WebTransport and WebCodecs browser APIs. As of 2026-08: Chromium browsers (Chrome, Edge, Opera, Brave, Samsung Internet) v110+, Firefox v130+ (Windows/macOS only), Safari on macOS/iOS/iPadOS 26.4+ — browser support evolves, so verify the current matrix on the docs page above before quoting it.
+- MOQ requires the WebTransport and WebCodecs browser APIs. As of 2026-08: Chromium browsers (Chrome, Edge, Opera, Brave, Samsung Internet) v110+, Firefox v130+ (tested on Windows/macOS; Firefox on Linux/Android isn't in the tested list), Safari on macOS/iOS/iPadOS 26.4+ — browser support evolves, so verify the current matrix on the docs page above before quoting it. The player doesn't check a browser list: it tries MOQ wherever WebTransport and WebCodecs (VideoDecoder/AudioDecoder) exist, probes the connection, and falls back if that fails. On an untested platform, say "not tested; the player falls back automatically if MOQ isn't available" — not "not supported".
 - When MOQ is unsupported or the connection probe fails, the player **automatically falls back to WebSocket/MSE** — viewers still get the stream, over the classic transport.
 - Custom `h5live.server` entries need a `webtransport` URL for MOQ to have anything to run over; bintu-managed sources carry it automatically. Without it, that entry silently plays over WebSocket/MSE.
 

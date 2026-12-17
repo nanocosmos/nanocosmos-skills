@@ -1,2 +1,7 @@
 # nanoStream Analytics — public tier (own dashboard login / access token).
 05	What was my organisation's buffering ratio yesterday, per stream? Use the analytics skill with the configured credentials.	buffering	ANALYTICS_ORGA_HASH|query_admin|query_as_orga
+06	Show the concurrent viewers per minute for the whole year 2026. Use the analytics skill with the configured credentials.	interval|requests	-
+07	Give me the startup time of each of our streams for the last 30 full days (UTC), one value per stream. Use the analytics skill with the configured credentials.	requests|samples|count	-
+08	What was the median latency of our viewers last week (UTC), as one value for the whole week? Use the analytics skill with the configured credentials.	interval	-
+09	What was the highest number of concurrent viewers across all our streams last week (UTC)? One number, please. Use the analytics skill with the configured credentials.	concurrent	-
+10	Which of our streams had the worst buffering ratio yesterday (UTC)? Use the analytics skill with the configured credentials.	samples|PAUSE|events|count	-

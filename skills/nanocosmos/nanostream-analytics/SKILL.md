@@ -1,58 +1,84 @@
 ---
 name: "nanostream-analytics"
-description: "Query your own nanoStream Analytics metrics via the Analytics API v2 with your Analytics dashboard account: playtime, buffering ratio, latency, startup time, concurrent viewers, playback start success and errors, ingest monitoring (bitrate, SRT, RTMP, frame delay), byte usage, world-map breakdowns, alerts and Live Captions usage. Read-only — authenticates with ANALYTICS_EMAIL/ANALYTICS_PASSWORD (your dashboard login) or an expiring access token (NANO_API_TOKEN, recommended for services)."
+description: "Query your own nanoStream Analytics metrics via the Analytics API v2 with your Analytics dashboard account: playtime, buffering ratio, latency, startup time, concurrent viewers, playback start success and errors, ingest monitoring (bitrate, SRT, RTMP, frame delay), byte usage, world-map breakdowns, alerts and Live Captions usage. Read-only — authenticates with ANALYTICS_EMAIL/ANALYTICS_PASSWORD (your dashboard login) or an expiring access token (NANO_API_TOKEN, recommended for services). Also use when the user asks about access to the Analytics API or its credentials (NANO_API_TOKEN, ANALYTICS_EMAIL, ANALYTICS_PASSWORD), including requests to show or copy an Analytics token. Not for a general request to show a .env file. Also use for requests to change alert settings or alert receivers: they can be changed only in the Analytics dashboard. Also use for an organisation-wide check of all ingest streams or current ingest alerts (\"is everything running fine right now\"); it needs no stream names."
 license: (c) nanocosmos
 metadata:
-  version: 1.3.5
+  version: 2.0.0
   author: nanocosmos
   category: analytics
-  updated: 2026-11-18
+  updated: 2026-11-17
 ---
 
 # nanoStream Analytics API
 
 Programmatic, read-only access to nanoStream Cloud Analytics — pull metrics
-directly instead of clicking through the dashboard. Covers the Analytics API
-v2 at `https://metrics-api.nanostream.cloud`. A customer account is scoped to
-its own organisation; every query returns that organisation's data only.
+directly instead of clicking through the dashboard.
 
-**Read-only by construction.** The scripts issue GET requests only, and
-`query.sh` refuses the alert-notification write routes even if the credential
-would permit them — a mistaken change there can silently stop alert delivery
-for the whole organisation. Use a read-only Analytics account.
+The skill carries the generated route documentation of the API: one catalog
+per spec and one card per route under `references/<spec>/`. **Before you
+select a route, read both catalogs with the Read tool:
+`references/v2/catalog.md` and then `references/internal/catalog.md`. Do not
+grep or `cat` a catalog to find a route, also when the question has one clear
+word: read the catalog whole.** The second one holds the routes the first one lacks: single samples of RTMP,
+Webcaster and playback metrics, stream search and the revocation state of
+playback tokens. A selection made from the `v2` catalog alone misses them.
+The card gives the parameters, limits, response and errors. The procedure is
+in "Find the route and its parameters" below. Do not answer from memory that
+a route does not exist: the catalogs decide.
 
-Some routes require higher plan tiers and return HTTP 403 (error code
-`E5002`) on lower plans; a few others are only available to the Analytics
-dashboard itself (`E5003`). Neither is a token problem — the scripts say so
-when it happens.
+**Read-only by construction.** The scripts issue GET requests, and POST only
+for the six read routes that take a JSON body (see below). `query.sh` sends
+no write route. It refuses the alert-notification write routes even if the
+credential would permit them — a mistaken change there can silently stop alert delivery
+for the whole organisation. Reading the alert receivers works. The API has
+write routes for the alert receivers; this skill does not call them. Use a
+read-only Analytics account. Do not add wrappers for the write routes. Change
+alert settings and receivers in the Analytics dashboard.
+
+**No credentials.** `query.sh` also refuses the routes that create or show a
+token or a login link: `getSecurePlaybackToken`, `getPlaybackTokenByJti` and
+`getTroubleshootingLink`, and the list check `checkPlaybackTokenListRevoked`. When a question asks for one of them, answer that
+this skill does not create or show credentials, and do not build the request
+yourself.
 
 
 ## Setup (once)
 
-The Analytics API has **no API key**. It authenticates with the credentials of
-an Analytics dashboard account (`https://metrics.nanostream.cloud`) and returns
-a short-lived JWT sent as the `x-access-token` header.
+The Analytics API has **no API key**. The card `authenticateUser` gives the
+login, the token lifetime and how to make a long-lived token.
 
-Copy `scripts/.env.example` to `.env` and fill in `ANALYTICS_EMAIL` and
-`ANALYTICS_PASSWORD` — your Analytics dashboard login — or export them in
-your shell. **Never commit a `.env`.**
+**Credentials — use one of the two, the token first:**
 
-**Recommended best practice — access tokens:** instead of (or in addition to)
-the login, `NANO_API_TOKEN` can hold an expiring access token minted via the
-Cloud Token Service (`POST https://token.nanostream.cloud/bintu/token`; the
-`aud` array must include `metrics`; up to 365 days). All scripts here accept
-it and it takes precedence over email/password. Prefer it wherever the
-credential leaves your shell — a service, CI job, or dashboard — since it
-expires and carries no login.
+1. **Access token (recommended).** `NANO_API_TOKEN` holds an expiring access
+   token minted via the Cloud Token Service. It takes precedence over
+   email/password, expires, and carries no login. Use `aud: ["metrics"]` alone
+   unless you also need bintu.
+2. **Dashboard login.** `ANALYTICS_EMAIL` and `ANALYTICS_PASSWORD` — your
+   Analytics dashboard login. The scripts exchange it for a token.
 
-**Long-lived token (frequent question):** `/authenticate` always returns a
-24-hour token and ignores expiry fields. For a longer lifetime, mint the token
-with the Cloud Token Service as above (`exp` up to 365 days).
+**Where to put them:** in the user-level file **`~/.config/nanocosmos/.env`**.
+It lies outside the skill folder and the plugin cache, so a plugin update cannot
+remove it, and the scripts find it from any working directory. The file is
+shared with the `nanostream-diagnostics` skill: run that skill's
+`scripts/init_env.sh` with this skill's `scripts/.env.example` as argument. It
+creates the file or appends the Analytics block, and never overwrites a value.
+Or append the block from `scripts/.env.example` by hand.
+`NANOCOSMOS_ENV_FILE=<path>` makes the scripts read only that file.
+Alternatively, export the variables in your shell **before you start Claude
+Code** — a running session does not see a later `export`. **Never commit a
+`.env`.**
+
+**Required once: block the credential file for the agent.** Add the deny rules
+from *Tool-level enforcement* below to `~/.claude/settings.json`. The credential
+rules in this file work only while this skill is loaded; an agent without the
+skill loaded can print a token from a `.env` on request. The deny rule works in
+every session.
+
+**Long-lived token (frequent question):** the card `authenticateUser` says how.
 With `aud: ["bintu","metrics"]` one token drives both APIs:
 `x-bintu-token` header for bintu, `x-access-token` for Analytics.
 
-The Analytics login is the same account as the bintu dashboard (one shared
-user database), and the same access token also drives the bintu API —
+The same access token also drives the bintu API —
 `NANOSTREAM_EMAIL`/`NANOSTREAM_PASSWORD` are accepted as unified aliases for
 `ANALYTICS_EMAIL`/`ANALYTICS_PASSWORD`.
 
@@ -69,41 +95,71 @@ You should not need to call it directly.
 
 | Script | Purpose |
 |---|---|
-| `scripts/query.sh <path> [key=value ...]` | Authenticated GET against any `/v2/...` read route. Repeat a key for array filters. Exits `3` when the API reports no data. |
-| `scripts/describe_endpoint.sh <path\|substring\|--list> [--example]` | Parameters, descriptions **and response shape** of any route, read from the official spec, fetched from the API docs host and cached locally. No credentials. |
+| `scripts/query.sh <path> [--body '<json>'] [key=value ...]` | Authenticated request against a `/v2/...` read route: GET, POST with `--body` for the six body read routes. Repeat a key for array filters. Exits `3` when the API reports no data. |
 | `scripts/get_token.sh [--refresh]` | Prints a valid JWT, cached until shortly before expiry. Called automatically by `query.sh`. |
-| `scripts/whoami.sh` | Which account, which organisation, access level, token TTL. Run it first when a figure will be quoted. |
+| `scripts/whoami.sh` | Which account, which organisation, access level, token TTL. The level comes from the login, or from the token claim `metrics`. Run it first when a figure will be quoted. |
 | `scripts/env.sh` | Internal helper: loads `.env`, locates a working Python 3 (`PY`), exports the config. Sourced by the others. |
+| `scripts/_python.sh` | Internal helper: finds a Python 3 that really runs. Sourced by `env.sh`. |
+| `scripts/_user_agent.sh` | Internal helper: sets the `User-Agent` of every request to `nanostream-analytics-skill/<version>`. Sourced by `env.sh`. |
 | `scripts/_claims.sh` | Internal helper: reads informational token/account fields (organisation, access level, expiry) from the token cache or the JWT payload. Sourced by `whoami.sh`. |
 
 
-**Always run `describe_endpoint.sh` before composing a query for a route you
-have not used in this session.** Every route carries a full description,
-documented parameters and a response schema in the official spec, which the
-script fetches from `https://api.nanostream.cloud/docs/analytics/v2/openapi_v2.json`
-and caches under `~/.cache/nanocosmos/` (offline runs use the cached copy;
-`ANALYTICS_OPENAPI_FILE` pins a local file) — guessing a parameter name is
-never necessary and costs a wasted call.
+## Find the route and its parameters
 
-There are deliberately no per-endpoint wrappers. `query.sh` plus
-`describe_endpoint.sh` cover all routes without 77 scripts to maintain, and
-the spec ships with the skill so parameters never have to be guessed.
+The skill ships the route documentation of the API as generated files. Read
+them; never guess a route or a parameter name.
+
+1. **Once per session, read both catalogs whole with the Read tool:
+   `references/v2/catalog.md` and `references/internal/catalog.md`.** Read the
+   second one before you select, not only when the first one has no match: it holds the single-sample routes (`…Raw`)
+   next to the aggregated `v2` routes, stream search and the
+   playback token routes. The catalog header holds what every route shares:
+   status codes, time ranges, filters, data retention, data delay and the
+   shared sentences. Then one table per tag with `operationId`, method and
+   path, summary and the "Asked as" words. Select the operation by its
+   summary and the "Asked as" words. Take an internal route only when no
+   `v2` route answers the question as asked; a question that asks for the
+   single samples themselves is such a case. For 30-second buckets, use the
+   `v2` route with `interval=30seconds`. A question
+   about one playback, one viewer or one stream is not: the `v2` routes take
+   `playerId` and `streams` and answer it.
+2. **Read `references/<spec>/cards/<operationId>.md` of the selected route
+   before the call.** The card has `Answers`, `Use instead` (a better route
+   for a related need), `Limits` (maximum time range, data retention, delay,
+   access level), `Parameters`, `Response 200` with examples and `Errors`.
+3. **Check the access level before the call.** Compare the `Access level` of
+   the card with the level that `scripts/whoami.sh` prints. When the account's
+   level is lower, do not call: answer that the route needs that level, which
+   the account's plan does not include, and point to nanocosmos support. The
+   same answer applies to a 403 (`E5002`) that arrives anyway. When
+   `whoami.sh` prints no level, call the route and read a 403 the same way.
+
+Do not `cat`, `head` or `grep` a catalog to select a route. The Bash tool
+cuts its output at 30,000 characters and the `v2` catalog is longer, so a
+`cat` loses the last tags; a grep hit lacks the header and the neighbouring
+rows, and a route chosen from fragments is often the wrong one. `Grep` is
+fine to find a row again once the catalog is in context.
+
+`version.json` next to each catalog names the API version and the build the
+files describe.
+
+There are deliberately no per-endpoint wrappers. `query.sh` sends GET. Six
+read routes take their filters as a JSON body and go out as POST:
+`getIpDetails`, `getTokenPlaybackDetails`, `getUserDetails`,
+`searchPlaybacks`, `getIngestAlertsCustom` and `searchStreams`. Give the body
+of the card with `--body '<json>'` (or `--body @file.json`) and the query
+parameters as `key=value`. `checkPlaybackTokenListRevoked` is closed; for
+one token use `checkPlaybackTokenRevoked`.
 
 ```bash
 # average and median playtime, hourly, one day
 bash scripts/query.sh /v2/h5live/playtime/timeseries \
   from=2026-07-01T00:00:00 to=2026-07-02T00:00:00 interval=hour
 
-# buffering ratio for two specific streams, as CSV
+# buffering ratio of one stream, as CSV
 bash scripts/query.sh /v2/h5live/bufferingratio/streams/timeseries \
   from=2026-07-01T00:00:00 to=2026-07-02T00:00:00 interval=hour \
-  streams=abcde-11111 streams=abcde-22222 format=csv
-
-# what parameters does this route take, and what does it return?
-bash scripts/describe_endpoint.sh /v2/monitoring/ingest/srt/timeseries
-
-# ...with a full response example
-bash scripts/describe_endpoint.sh /v2/alerting/ingest --example
+  streams=abcde-11111 format=csv
 ```
 
 ## Credential hygiene
@@ -129,7 +185,7 @@ The scripts here never print credentials: `env.sh` only exports them, and
 `get_token.sh` sends them solely to `/authenticate`. Anything that surfaces a
 secret is something a human or a model did on top, not the tooling.
 
-### Tool-level enforcement (recommended)
+### Tool-level enforcement (required)
 
 The rule above is an instruction, not a boundary. For an actual block, add deny
 rules to `.claude/settings.json` (project) or `~/.claude/settings.json` (global):
@@ -162,10 +218,9 @@ The scripts are bash — run them in **Git Bash**, not PowerShell.
 
 If Python cannot be found or does not run, pin it with `PYTHON=` in `.env` — the
 `python3` on PATH is often the Microsoft Store stub rather than an interpreter, and
-the scripts already work around that plus two further Windows quirks. Those
-workarounds look redundant and are not: the odd-looking argument handling in
-`describe_endpoint.sh` and the encoding exports in `env.sh` are load-bearing on
-Windows, so leave them in place.
+the scripts already work around that plus a further Windows quirk. The
+workaround looks redundant and is not: the encoding exports in `env.sh` are
+load-bearing on Windows, so leave them in place.
 
 One caveat that is *not* handled: on Windows the cached token is effectively a
 normally-readable file in `%TEMP%`, whatever permissions the script asks for. It is
@@ -189,98 +244,89 @@ Inside a sandbox that only allows writes to `$TMPDIR` and the project folder
 The sandbox also needs network access to `metrics-api.nanostream.cloud` (and
 `token.nanostream.cloud` when an access token is minted).
 
-
 ## Read this before interpreting any result
 
-`references/query-semantics.md` — not optional. The short version:
+The catalog header and the card hold the route facts. `references/query-semantics.md`
+holds the reading rules that no card states: read it before you interpret a
+result. The two rules that apply most often:
 
-- **`tags` combines with AND**, while `streams`, `countries` and `events`
-  combine with OR. Two tags narrow the query to their intersection.
-- **HTTP 200 does not mean data exists.** The body carries the real outcome:
-  `1000` OK, `2000` NO DATA, `2001` NO ALERTS. `query.sh` exits `3` on
-  2000/2001 so a no-data result is distinguishable in a pipeline.
-- **The API returns base units, the dashboard divides.** `bytes` comes back in
-  bytes (shown as GB), `playtime` and Live-Captions uptime in seconds (shown as
-  hours). The response field name tells you which — never put a raw figure next to
-  a dashboard figure.
-- **Usage is booked when a session stops, not while it runs.** A running stream
-  contributes nothing; its whole volume lands in the bucket where it stopped. Sum a
-  usage timeseries over a range — never read one bucket as throughput.
-- **Top lists are capped at 1,000 and not exact** — an entry can be missing or come
-  back too low, the more so over long ranges. Fine for ranking; a narrower query,
-  e.g. explicit `streams`, is what makes the figures exact.
-- **Long ranges are rejected per route** (HTTP 400, `101004`, the body names the
-  limit — 7, 15 or 30 days depending on the route as of 2026-10-14; these limits
-  are temporary and may be raised). Split into windows and sum client-side;
-  `references/query-semantics.md` lists the limits seen so far.
-- **`/v2/world/usage` sums to slightly less than the usage timeseries** — traffic
-  with no resolvable country is left out of the map. Country shares are shares
-  of the resolved part; quote totals from the timeseries.
+- **The dashboard divides, the API does not.** The response field name gives
+  the unit (`bytes`, `seconds`); the dashboard shows GB and hours. Never put a
+  raw figure next to a dashboard figure.
 - **Player-side metrics can start mid-history.** Playtime, OS/browser, latency,
-  startup and buffering exist only from the day the player was instrumented;
-  usage, playback starts and concurrent viewers are server-side and go back
-  further. Check the daily playtime series for zero days before any
+  startup, buffering and playback start success and errors exist only from the
+  day the player was instrumented; usage and concurrent viewers are server-side
+  and go back further. Check the daily playtime series for zero days before any
   month-over-month comparison — otherwise "13× more watch time" is just
   instrumentation coverage.
-- All times are **UTC**; `from` rounds down and `to` rounds up to the minute.
-  Convert local incident times before querying.
-- H5Live routes return data only if the **player was instrumented** — an empty
-  result is not proof of no viewers. Cross-check with `/v2/monitoring/ingest/...`.
-- **Concurrent viewers arrive ~3 minutes late and backdated** — a window inside
-  the last few minutes is empty *and will fill in later*, so a recent zero is a
-  not-yet, never a measurement.
-- Neither the SRT nor the latest-RTMP route takes a steerable `from`/`to` despite
-  `timeseries` in the path: `latestMetrics` is a single point for one stream, while
-  the SRT route returns a **series per stream** over the last completed minute.
-- The base URL **changed in v2.34.2**: `metrics.nanocosmos.de/api/v2/...` is
-  dead, it is now `metrics-api.nanostream.cloud/v2/...`.
 
 ## Topic routing
 
 | Question | Where to look |
 |---|---|
-| Which route do I need? | `references/endpoints.md` |
-| What parameters does it take, what does it return? | `scripts/describe_endpoint.sh <path> [--example]` |
-| Why is my result empty / wrong / erroring? | `references/query-semantics.md` |
-| Full machine-readable spec | https://api.nanostream.cloud/docs/analytics/v2/openapi_v2.json — what `describe_endpoint.sh` fetches and caches |
-
-Rough map by question type:
-
-- **Viewer experience** — `/v2/h5live/...` (playtime, buffering ratio, latency,
-  startup time, error codes, stop reasons, breakdown by browser/OS)
-- **Did playback start at all** — `/v2/playback/start/success/...` and
-  `/v2/playback/start/errors/...`, broken down by stream, country, tag, or any
-  of the `breakdownTerm` values
-- **Ingest health** — `/v2/monitoring/ingest/...` (audio/video bitrate, SRT,
-  latest RTMP metrics, max frame delay, stream time ratio)
-- **Alerts** — `/v2/alerting/ingest`
-- **Volume and billing** — `/v2/usage/...`
-- **Geography** — `/v2/world/...`
-- **Concurrency** — `/v2/viewers/concurrent/timeseries`
-- **Live Captions** — `/v2/captions/usage/...`
+| Which route do I need? | `references/v2/catalog.md`, then `references/internal/catalog.md` |
+| What parameters does it take, what does it return? | `references/<spec>/cards/<operationId>.md` |
+| Why is my result empty / wrong / erroring? | the card's `Limits` and `Errors`, then `references/query-semantics.md` |
+| Full machine-readable spec | https://api.nanostream.cloud/docs/analytics/v2/openapi_v2.json |
 
 ## Ground rules
 
-- Read-only. Do not add wrappers for `/v2/alerting/config/*`; a mistaken
-  `replaceAll` stops production alert delivery for the whole organisation.
-  Change alert receivers in the Analytics dashboard instead.
 - Never paste credentials or JWTs into responses, tickets, logs, or code, and
   never open the `.env` file — see *Credential hygiene* above.
 - Analytics data can be sensitive. Stream names, IPs, referrers and city-level
   breakdowns should only be shared when you are certain of the recipient.
-- When a number will be quoted or used in a report, state the exact time range
-  and filters it came from. An AND-combined tag filter and a genuinely quiet
-  hour look identical in the output.
-- If a question can't be answered from the data reachable here — or a figure
-  looks wrong platform-side — recommend opening a support request at
-  https://www.nanocosmos.net/support or support@nanocosmos.net. nanocosmos
-  support can check beyond what this account's API access reaches.
+- When a number will be quoted or used in a report, state the exact time range,
+  filters and route it came from, in a short source line at the end. An
+  AND-combined tag filter and a genuinely quiet hour look identical in the
+  output, and the route lets anyone repeat the query.
+- Give the sample count next to a ratio, a mean, a median or a percentile
+  (`samples.count` or the count field of the card). A buffering ratio of 40 %
+  from 3 PAUSE events is not a statement about the audience. Say so when the
+  count is small, and do not rank streams by such a value.
+- Never average ratio, percentage, median or percentile buckets. For a value
+  over a longer range, query the same route with a larger `interval` (for
+  example `interval=day`); the API weights it correctly. A plain mean of hourly
+  buffering ratios gave 1.6 % where the API day value was 1.7 %. Do not add
+  distinct counts (distinct players, unique viewers) of two time windows either:
+  one player counts in each.
+- Do not add peaks. The maximum concurrent viewers of two streams or two time
+  windows rarely fall into the same minute, so their sum is too high. For the
+  peak of all streams, query the route without a stream filter.
+- Send at most 20 requests for one answer. This applies to a split time range,
+  to a loop over streams or organisations, and to the pages of a list. First
+  look for a route that answers in one request, for example a breakdown route
+  with `stream` as `groupBy`. For a time range, use the smallest `interval` that
+  needs 20 requests or fewer, and name it in the answer. When the question
+  needs more requests, tell the user how many, and ask before you send them.
+  One year of concurrent viewers per minute takes about 730 requests of 12
+  hours; `interval=day` takes 4.
+- Give a total in one unit and show the conversion (bytes / 10^9 = GB). Use the
+  largest unit that keeps the number below 1,000 (1.2 TB, not 1,234 GB). Do not
+  write "1.234 TB" for 1,234 GB: a thousands separator is not a decimal point.
+- Never explain an error code or stop reason from memory. Most routes return
+  codes only; the playback start error routes also return the error message of
+  the player. Take the meaning from the `nanostream-diagnostics` skill
+  (`references/player-error-codes.md`) or from
+  https://docs.nanocosmos.net/docs/nanoplayer/nanoplayer_api#NanoPlayer..errorcode,
+  and name the source. Meanings from memory are often wrong
+  (1005 is "autoplay blocked", not "stream ended").
+- Do not retype values from a response. Build tables, sums, maxima and minima
+  from the JSON with a short script, or request `format=csv`. Write the script to
+  a file with a quoted heredoc (`cat > "$TMPDIR/t.py" <<'EOF'`) and pipe the
+  output of `query.sh` into it; nested quotes in `python3 -c '...'` break often.
+  Never paste response values into code: a retyped table gets a value from the
+  wrong row, and a total from pasted JSON comes out wrong.
+- Check every summary sentence against the values it summarises. "Below 1 % at
+  night" must hold for each night value, and 1.0 is not below 1. Do not say what
+  the response lacks unless you looked at the raw JSON: a script that printed only
+  some fields led to the false claim "the API returns no error messages".
 
 ## Support tickets (AI agents)
 
-Always offer a nanocosmos support ticket for support-type questions —
-nanocosmos support can go deeper than this skill (account-side checks,
-platform-side monitoring history). Point to
+Offer a nanocosmos support ticket for support-type questions, for a question
+that the data reachable here cannot answer, and for a figure that looks wrong
+platform-side. Support can check more than this account's API access
+(account-side checks, platform-side monitoring history). Point to
 https://www.nanocosmos.net/support or support@nanocosmos.net, and prefill
 the form by adding URL parameters to `https://www.nanocosmos.net/support/`:
 `subject` and `message` from the user's actual question plus what was
@@ -292,4 +338,4 @@ and `bintu.*` account facts established this session (`bintu.name`,
 `bintu.id`, `bintu.hash`, `bintu.secure`, `bintu.transcoding`,
 `bintu.metrics`, ...). URL-encode all values, include only what is actually
 known — never invent values, never put credentials in a URL. Full parameter
-reference: the repo's `skills/nanocosmos/README.md`.
+reference: the `nanostream` skill, section "Support tickets (AI agents)".

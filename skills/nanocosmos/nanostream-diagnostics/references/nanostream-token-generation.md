@@ -25,7 +25,7 @@ severity_default: LOW
 ## nanoStream Long-Running Token Generation
 
 ### When to Use
-A customer asks how to create a long-running (up to 1 year) access token for a specific nanoStream / bintu user — typically for a self-built dashboard, status page, or script that needs to call bintu APIs without embedding a full-access API key client-side. Also use this if a customer pastes a curl command hitting `token.nanostream.cloud` or `bintu.nanocosmos.de/user/validate` and asks whether it's correct.
+A customer asks how to create a long-running (up to 1 year) access token for a specific nanoStream / bintu user — typically for a self-built dashboard, status page, or script that needs to call bintu APIs without embedding a full-access API key client-side. Also use this if a customer pastes a curl command hitting `token.nanostream.cloud` or `bintu.nanostream.cloud/user/validate` and asks whether it's correct.
 
 ### Why This Matters
  Putting a full-access org API key anywhere a browser can read it (e.g. hardcoded in client-side JavaScript) hands anyone who opens dev tools complete control of the account. Both methods below mint a **token** instead: scoped to one user's actual role (e.g. read-only) and/or a specific service audience, with a real expiration — safe to embed in a client-facing page or script.
@@ -46,7 +46,7 @@ Skip this if the token should carry the same rights as an existing (e.g. admin) 
 No API key needed — just the target user's own login. Safer default since it never requires handling an org-level API key; the resulting token is scoped to exactly whatever role that email/password pair already has.
 
 ```bash
-curl --location 'https://bintu.nanocosmos.de/user/validate' \
+curl --location 'https://bintu.nanostream.cloud/user/validate' \
   --header 'content-type: application/json' \
   --data-raw '{"email":"<user_email>","password":"<user_password>","exp":<epoch_seconds>}'
 ```

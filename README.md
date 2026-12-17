@@ -58,6 +58,7 @@ routes side by side would load every skill twice.
 | [Clone into your skills folder](#2-clone-into-your-skills-folder) | Claude Code users who want the sources at hand | `nanocosmos:<skill>` | `git pull` |
 | [`npx skills` / `gh skill`](#3-generic-skills-installers) | Cursor, Codex, Copilot, Windsurf, … and Claude Code | `<skill>` | `npx skills update` / `gh skill update` |
 | [`install.sh`](#4-installsh-manual-copy) | Picking individual skills by hand | `<skill>` | re-run `install.sh` |
+| [Upload to claude.ai](#5-claudeai-and-claude-desktop-upload) | claude.ai, Claude Desktop, Cowork | `<skill>` | upload the new `.zip` |
 
 ### 1. Claude Code plugin (recommended)
 
@@ -112,6 +113,26 @@ cd nanocosmos-skills
 ./install.sh                 # interactive: choose skills + scope
 ./install.sh --all --user    # everything into ~/.claude/skills/
 ./install.sh nanostream-development nanostream-diagnostics --project
+```
+
+### 5. claude.ai and Claude Desktop (upload)
+
+**claude.ai and Claude Desktop — Team and Enterprise plans:** an organisation
+Owner uploads all skills as one plugin. Go to Organization settings → Plugins &
+skills → Add → Upload a plugin, and upload a `.zip` of this repository (max.
+200 MB). The skills then show in chat, Claude Desktop, Cowork and Claude Code.
+
+```bash
+zip -r nanocosmos-plugin.zip .claude-plugin skills LICENSE
+```
+
+**claude.ai and Claude Desktop — Free, Pro and Max plans:** upload each skill
+as a separate `.zip` under Customize → Skills → Upload a skill. Code execution
+must be on. Some skills use files of other skills: always upload
+`nanostream-analytics` together with `nanostream-diagnostics`.
+
+```bash
+cd skills/nanocosmos && zip -r nanostream-analytics.zip nanostream-analytics
 ```
 
 **Any other assistant:** copy the desired `skills/nanocosmos/<name>/` folder

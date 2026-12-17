@@ -515,7 +515,7 @@
     var isId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input);
     if (isId) {
       // Stream ID or group ID — resolved via the bintu API.
-      source.group = { id: input, apiurl: 'https://bintu.nanocosmos.de', security: security };
+      source.group = { id: input, apiurl: 'https://bintu.nanostream.cloud', security: security };
     } else {
       // Stream name like XXXXX-YYYYY — played from the h5live edge.
       source.entries = [{ h5live: { rtmp: { streamname: input }, security: security } }];
@@ -551,14 +551,17 @@
         onPause: function () { setStatus('warn', 'Paused'); setPauseBtn(false); },
         onError: function (e) {
           var d = e && e.data;
+          var code = Number(d && (d.code || (d.error && d.error.code)));
           var msg = d && (d.message || d.code || (d.error && (d.error.message || d.error.code)));
-          setStatus('error', 'Error: ' + (msg || 'playback failed'));
+          // offline / not found arrives here (2001-2003, 4xxx); there is no onStreamInfoError event
+          if ((code >= 2001 && code <= 2003) || (code >= 4000 && code < 5000)) {
+            setStatus('error', 'Stream not found or offline: ' + document.getElementById('streamName').value.trim());
+          } else {
+            setStatus('error', 'Error: ' + (msg || 'playback failed'));
+          }
           setPauseBtn(false);
         },
         onStreamInfo: function () { placeholder.style.display = 'none'; setStatus('warn', 'Stream found — buffering'); },
-        onStreamInfoError: function () {
-          setStatus('error', 'Stream not found or offline: ' + document.getElementById('streamName').value.trim());
-        },
         onStats: function (e) { updateStats(e && e.data && e.data.stats); }
       }
     };

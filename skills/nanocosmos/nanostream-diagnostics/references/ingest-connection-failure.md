@@ -40,7 +40,7 @@ Typical symptoms:
 ### Diagnostic Steps
 
 **1. Check for ingest webhook configuration (do this first)**
-An ingest webhook (`on_publish`) is called by the platform before allowing the ingest to start, and the platform only allows publishing if it returns HTTP 2xx. There are two kinds, and **only one of them is ever the customer's to check:**
+An ingest webhook (`on_publish`) is called by the platform before allowing the ingest to start, and the platform only allows publishing if it returns **HTTP 200** — any other status, also 201 or 204, rejects the ingest. The webhook is also called with `update_publish` while the stream runs; a non-200 answer there disconnects the running stream. There are two kinds, and **only one of them is ever the customer's to check:**
 - **Custom webhook** — the customer configured this themselves (Dashboard or bintu API), pointing at their own endpoint. This is the one to discuss with the customer.
 - **Internal webhook** — used automatically when no custom webhook is configured; this is nanoStream's own internal gating mechanism. **Never describe this to the customer as "your webhook" or give them response-code detail about it** — they didn't configure it and can't fix it. If it turns out to be the cause of a rejection, tell them only that ingest is being rejected on the platform side and is being investigated.
 
@@ -69,7 +69,7 @@ The exact ingest URL and stream name from the nanoStream Dashboard must be used 
 
 Check that the right host is used for the stream type (with or without transcoding).
 
-**Note:** Both `/live` and `/rec` are valid RTMP ingest paths on `bintu-stream` and `bintu-vtrans` — either is accepted and should not be treated as an error.
+**Note:** Both `/live` and `/rec` are accepted RTMP ingest paths on `bintu-stream` and `bintu-vtrans` — `/rec` is not a cause of a connection failure. `/rec` (Classic VOD) is deprecated, though: for recording, recommend Live Processing (see `live-processing`).
 
 **4. Check for protocol/port mismatch**
 - RTMP uses port **1935** (TCP); RTMPS uses port **1937** (TCP) — these are not interchangeable
@@ -77,11 +77,10 @@ Check that the right host is used for the stream type (with or without transcodi
 - If the customer is behind a corporate firewall, refer to `firewall-domain-whitelist`
 
 **5. Verify encoder settings**
-Even with the correct URL, bad settings can cause immediate rejection:
-- Bitrate must be ≤ 6 Mbps — higher values are rejected
-- Video codec must be **H.264** — H.265/HEVC is not supported
+Even with the correct URL, a wrong codec can cause immediate rejection:
+- Video codec must be **H.264**. H.265/HEVC isn't part of the standard setup; it's available on request with a custom configuration.
 - Audio codec must be **AAC**
-- B-frames must be **disabled**
+- There is **no bitrate cap** at ingest, and **B-frames are accepted** (not a cause of rejection). Recommend B-frames off only for the lowest latency.
 
 **6. Test network connectivity**
 Verify the ingest endpoint is reachable from the encoder's network:
@@ -103,7 +102,7 @@ If using RTMPS and the encoder reports an SSL or certificate error:
 |---|---|---|
 | "Connection refused" | Wrong host or port | Verify ingest URL from Dashboard |
 | "Invalid stream key" | Wrong stream name | Copy stream name exactly from Dashboard |
-| Connects then immediately drops | Bitrate too high or unsupported codec | Set bitrate ≤ 6 Mbps, use H.264 + AAC |
+| Connects then immediately drops | Unsupported codec (e.g. H.265) | Use H.264 + AAC |
 | SRT fails, RTMP works | UDP port 5000 blocked | Check firewall/router, use RTMP instead |
 | RTMPS fails, RTMP works | SSL issue or unsupported by encoder | Update encoder, check TLS support |
 | Encoder connects but stream stays `created` | Wrong stream name (publishing to wrong stream) | Verify stream name matches Dashboard exactly |

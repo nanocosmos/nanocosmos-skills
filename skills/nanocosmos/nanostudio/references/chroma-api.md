@@ -28,12 +28,12 @@ Someone wants to script a nanoStudio Chroma setup instead of clicking through th
 
 ### Authentication
 
-All bintu calls (`https://bintu.nanocosmos.de`) take the organisation API key in `x-bintu-apikey`, or the token a login returns in `x-bintu-token`. Creating streams and writing options needs a write-capable role; a read-only login can read streams but is refused on `GET /stream/{id}/options`. Keep keys on the server, never in a page.
+All bintu calls (`https://bintu.nanostream.cloud`) take the organisation API key in `x-bintu-apikey`, or the token a login returns in `x-bintu-token`. Creating streams and writing options needs a write-capable role; a read-only login can read streams but is refused on `GET /stream/{id}/options`. Keep keys on the server, never in a page.
 
 ### 1. Create the ingest stream
 
 ```bash
-curl -X POST "https://bintu.nanocosmos.de/stream" \
+curl -X POST "https://bintu.nanostream.cloud/stream" \
   -H "x-bintu-apikey: $BINTU_API_KEY" -H "content-type: application/json" \
   -d '{"tags":["ingestStream","multichroma","chroma"]}'
 ```
@@ -43,7 +43,7 @@ Keep the returned `id` (the ingest stream id) and `ingest.rtmp.streamname` (the 
 ### 2. Create one stream per brand
 
 ```bash
-curl -X POST "https://bintu.nanocosmos.de/stream" \
+curl -X POST "https://bintu.nanostream.cloud/stream" \
   -H "x-bintu-apikey: $BINTU_API_KEY" -H "content-type: application/json" \
   -d '{"tags":["targetStream1","multichroma"],"transcodes":[{"profile":"vtrans2-1280x720x2000x30"},{"profile":"vtrans2-640x360x400x25"}]}'
 ```
@@ -65,7 +65,7 @@ curl -X POST "https://studio-api.nanostream.cloud/upload/chromakey/ORG_HASH" \
 ### 4. Switch the chroma key on
 
 ```bash
-curl -X POST "https://bintu.nanocosmos.de/stream/INGEST_STREAM_ID/options" \
+curl -X POST "https://bintu.nanostream.cloud/stream/INGEST_STREAM_ID/options" \
   -H "x-bintu-apikey: $BINTU_API_KEY" -H "content-type: application/json" \
   -d '{
     "name": "chroma_key",
@@ -74,7 +74,8 @@ curl -X POST "https://bintu.nanocosmos.de/stream/INGEST_STREAM_ID/options" \
       "targets": [
         { "streamId": "BRAND_1_STREAM_ID", "background": "brand_1_1080.mp4",
           "foreground": "brand_1_logo.png", "foreground_position": "x=40:y=40", "foreground_size": "320:120" },
-        { "streamId": "BRAND_2_STREAM_ID", "background": "brand_2_1080.jpg" }
+        { "streamId": "BRAND_2_STREAM_ID", "background": "brand_2_1080.jpg",
+          "foreground": "brand_2_logo.png", "foreground_position": "x=40:y=40", "foreground_size": "320:120" }
       ]
     }
   }'
@@ -82,12 +83,13 @@ curl -X POST "https://bintu.nanocosmos.de/stream/INGEST_STREAM_ID/options" \
 
 - Every `targets[].streamId` must be an existing stream (step 2).
 - `foreground_position` is `x=<px>:y=<px>`, `foreground_size` is `<width>:<height>` in pixels.
+- **Overlays: on every target or on none.** The backend applies an overlay (`foreground`) only when every target has one; an overlay set on some targets only is ignored on all of them. A brand without a logo needs a fully transparent PNG as its `foreground`.
 - Keep the returned `optionGroup` (for example `chroma_key-1`): saving changes needs it. Read it back any time with `GET /stream/INGEST_STREAM_ID/options?name=chroma_key`.
 
 ### 5. Tune the key while live
 
 ```bash
-curl -X PATCH "https://bintu.nanocosmos.de/stream/INGEST_STREAM_ID/filter" \
+curl -X PATCH "https://bintu.nanostream.cloud/stream/INGEST_STREAM_ID/filter" \
   -H "x-bintu-apikey: $BINTU_API_KEY" -H "content-type: application/json" \
   -d '{"processName":"chroma_key","filterOptions":{"chromakey":{"similarity":0.3,"blend":0.05}}}'
 ```
@@ -97,7 +99,7 @@ Applies to the running key at once, on every brand, but is **not saved**. Save t
 ### 6. Save the setup, add or drop a brand
 
 ```bash
-curl -X PUT "https://bintu.nanocosmos.de/stream/INGEST_STREAM_ID/options" \
+curl -X PUT "https://bintu.nanostream.cloud/stream/INGEST_STREAM_ID/options" \
   -H "x-bintu-apikey: $BINTU_API_KEY" -H "content-type: application/json" \
   -d '{"name":"chroma_key","group":"chroma_key-1","options":{ ...same shape as step 4... }}'
 ```

@@ -61,7 +61,7 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import env  # noqa: E402
 
-API = "https://bintu.nanocosmos.de"
+API = "https://bintu.nanostream.cloud"
 MAX_HOPS = 20
 
 

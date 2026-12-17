@@ -17,16 +17,16 @@
 #   -n           dry run: print the request, don't send it
 #   -h           show this help
 #
-# Credential: your organisation's API key (BINTU_API_KEY, Dashboard ->
-# Organisation) or an expiring access token (NANO_API_TOKEN). Taken from the
+# Credential: an expiring access token (NANO_API_TOKEN, preferred) or your
+# organisation's API key (BINTU_API_KEY, Dashboard -> Organisation). Taken from the
 # environment, else from the first .env found among: <skills repo root>/.env,
 # <script dir>/.env, <script dir>/../.env, ~/.config/nanocosmos/.env, $PWD/.env.
 # NANOCOSMOS_ENV_FILE=<path> makes that file the only one read.
 #
 # API reference: https://docs.nanocosmos.net/docs/cloud/bintu_api
-#                https://doc.pages.nanocosmos.de/bintuapi-docs/#operation/Create%20Stream
+#                https://api.nanostream.cloud/docs/bintu/#operation/Create%20Stream
 
-API_URL="${BINTU_API_URL:-https://bintu.nanocosmos.de}"
+API_URL="${BINTU_API_URL:-https://bintu.nanostream.cloud}"
 TAGS=()
 PROFILES=()
 PROCESSING=""
@@ -64,10 +64,11 @@ if [ -z "${BINTU_API_KEY}" ] && [ -z "${NANO_API_TOKEN}" ]; then
     fi
   done
 fi
-if [ -n "${BINTU_API_KEY}" ]; then
-  AUTH_HEADER="x-bintu-apikey: ${BINTU_API_KEY}"
-elif [ -n "${NANO_API_TOKEN}" ]; then
+# Prefer the expiring access token over the never-expiring API key.
+if [ -n "${NANO_API_TOKEN}" ]; then
   AUTH_HEADER="x-bintu-token: ${NANO_API_TOKEN}"
+elif [ -n "${BINTU_API_KEY}" ]; then
+  AUTH_HEADER="x-bintu-apikey: ${BINTU_API_KEY}"
 else
   echo "error: neither BINTU_API_KEY nor NANO_API_TOKEN set or found in any .env" >&2
   echo "hint: put BINTU_API_KEY=<your organisation API key> into ~/.config/nanocosmos/.env" >&2

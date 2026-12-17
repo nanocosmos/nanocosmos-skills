@@ -46,11 +46,18 @@ case "$(uname -s)" in
 esac
 
 # Force UTF-8 for file reads and stdio. On Windows the default locale encoding
-# is cp1252, and the cached spec (fetched by describe_endpoint.sh) contains UTF-8
-# bytes it cannot decode — describe_endpoint.sh died with a UnicodeDecodeError
-# before this. Harmless on macOS/Linux, where UTF-8 is already the default.
+# is cp1252, which cannot decode UTF-8 bytes in API answers and files.
+# Harmless on macOS/Linux, where UTF-8 is already the default.
 export PYTHONUTF8=1
 export PYTHONIOENCODING=utf-8
+
+# Loads a .env like `source` and exports its keys (set -a). Accepts Windows line ends
+# and spaces around "=" (KEY = value), as the user-written file often has them.
+load_env_file() {
+  set -a
+  eval "$(tr -d '\r' < "$1" | sed -E 's/^[[:space:]]*(export[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*)[[:space:]]*=[[:space:]]*/\1\2=/')"
+  set +a
+}
 
 # --- credentials -------------------------------------------------------------
 # NANO_API_TOKEN (an access token minted via the Cloud Token Service, with
@@ -65,11 +72,7 @@ if [ -z "${NANO_API_TOKEN:-}" ] && { [ -z "${ANALYTICS_EMAIL:-}" ] || [ -z "${AN
   fi
   for CANDIDATE in "${_ENV_CANDIDATES[@]}"; do
     if [ -f "${CANDIDATE}" ]; then
-      # set -a exports everything the .env defines, so child processes
-      # (e.g. the Python steps in query.sh) see the values too
-      set -a
-      source "${CANDIDATE}"
-      set +a
+      load_env_file "${CANDIDATE}"
       break
     fi
   done
@@ -94,7 +97,7 @@ if [ -n "${NANO_API_TOKEN:-}" ]; then export NANO_API_TOKEN; fi
 # the nanoStream (bintu dashboard) login. NANOSTREAM_EMAIL/NANOSTREAM_PASSWORD
 # are the unified names and take precedence when both are set; ANALYTICS_*
 # keeps working as the fallback for anyone who only has the older name set.
-# (Matches nanostream-support/scripts/create_access_token.sh's
+# (Matches nanostream-diagnostics/scripts/create_access_token.sh's
 # ${NANOSTREAM_EMAIL:-${ANALYTICS_EMAIL}} precedence — the two used to
 # disagree, which meant setting both could silently authenticate as two
 # different accounts depending on which script ran.)
@@ -107,6 +110,9 @@ fi
 
 ANALYTICS_BASE="${ANALYTICS_BASE:-https://metrics-api.nanostream.cloud}"
 export ANALYTICS_BASE
+
+# ANALYTICS_USER_AGENT: marks the requests of this skill in the API logs.
+source "${ENV_SCRIPT_DIR}/_user_agent.sh"
 
 # Path of the JWT cache. get_token.sh writes it, and writes the account
 # metadata reported by /authenticate to the same path plus '.tier'; whoami.sh

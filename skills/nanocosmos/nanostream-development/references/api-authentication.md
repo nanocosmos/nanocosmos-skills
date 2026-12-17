@@ -80,7 +80,7 @@ handled at all. No `aud`/`iss` here — the response token carries the full
 audience list and the user's role is the scope.
 
 ```bash
-curl -X POST https://bintu.nanocosmos.de/user/validate \
+curl -X POST https://bintu.nanostream.cloud/user/validate \
   -H "content-type: application/json" \
   -d '{ "email": "<email>", "password": "<password>", "exp": 1790271095 }'
 ```

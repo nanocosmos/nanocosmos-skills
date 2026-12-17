@@ -37,11 +37,10 @@ else
 fi
 
 for ex in "${EXAMPLES[@]}"; do
-  # marker = the example's first required (uncommented) variable, else its
-  # first optional one. Shared variables (NANO_API_TOKEN appears in several
-  # examples) are deliberately not used as the marker.
-  marker="$( { grep -oE '^[A-Z][A-Z0-9_]*=' "${ex}" || true; } | head -1 | tr -d '=')"
-  [ -n "${marker}" ] || marker="$( { grep -oE '^#[A-Z][A-Z0-9_]*=' "${ex}" || true; } | head -1 | tr -d '#=')"
+  # marker = the example's first required (uncommented) variable, else its first
+  # optional one. NANO_API_TOKEN is in several examples, so it is never the marker.
+  marker="$( { grep -oE '^[A-Z][A-Z0-9_]*=' "${ex}" || true; } | { grep -v '^NANO_API_TOKEN=' || true; } | head -1 | tr -d '=')"
+  [ -n "${marker}" ] || marker="$( { grep -oE '^#[A-Z][A-Z0-9_]*=' "${ex}" || true; } | { grep -v '^#NANO_API_TOKEN=' || true; } | head -1 | tr -d '#=')"
   if [ -n "${marker}" ] && grep -qE "^#?${marker}=" "${TARGET}"; then
     echo "skip    ${ex} — ${marker} already present"
     continue

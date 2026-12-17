@@ -85,7 +85,7 @@ rules for the `metrics` block.
 - **Detection latency: ~3–4 minutes**, because alerting runs on a 5-minute monitoring window — don't imply near-instant notification.
 - Conditions covered: performance issues, stream restarts, duplicated ingests, bandwidth problems, and other conditions that can affect viewers.
 - Each alert email includes the affected stream, links to troubleshooting guidance, live test playback, quality metrics, and subscription management.
-- **Subscription/recipient management:** https://metrics.nanocosmos.cloud/alertConfig/email (also linked from every alert email). **Only two recipients can be configured** — for more, the customer needs an email-client forwarding rule on one of the two configured addresses.
+- **Subscription/recipient management:** in the Analytics Dashboard at https://metrics.nanostream.cloud (alert email settings; also linked from every alert email). **Only two recipients can be configured** — for more, the customer needs an email-client forwarding rule on one of the two configured addresses.
 - Docs: https://docs.nanocosmos.net/docs/analytics/email-notification
 - Monitoring the alerts themselves (not just the emails) is still via the nanoStream Dashboard's Analytics section.
 

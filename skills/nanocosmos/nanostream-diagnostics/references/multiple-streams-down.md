@@ -19,15 +19,14 @@ severity_default: CRITICAL
 A customer (or multiple customers) report that several streams are simultaneously down, suggesting a platform-level issue rather than an encoder problem.
 
 ### Steps
-1. Check nanoStream status page immediately
-2. **Check for an ingest webhook (`on_publish`) configured for the organisation** — a single failing webhook endpoint blocks ingest for *all* of the organisation's streams at once and looks like a platform outage from the customer's side. The platform calls the webhook on every publish attempt and only allows ingest if it returns HTTP 2xx. Customers can check this themselves:
+1. **Check for an ingest webhook (`on_publish`) configured for the organisation** — a single failing webhook endpoint blocks ingest for *all* of the organisation's streams at once and looks like a platform outage from the customer's side. The platform calls the webhook on every publish attempt and only allows ingest if it returns HTTP 200 (any other status, also 201 or 204, rejects; a non-200 answer to `update_publish` disconnects a running stream). Customers can check this themselves:
    - Check whether an ingest webhook is configured (organisation settings in the Dashboard, or via the bintu API)
    - If one is set, verify the webhook service is running, publicly reachable, returning HTTP **200**, and not blocked by firewall rules or rate limiting
    - If the webhook service is down or erroring, all ingest is rejected until it is restored — even though every other setting is correct
    - **If the webhook (or the streams themselves) already look healthy by the time you check, that does not mean nothing happened** — a webhook outage routinely resolves on its own before anyone looks, and a current healthy check cannot tell you whether it was failing during the reported window.
-3. Determine if the issue is regional or global
-4. Check whether affected streams share a common encoder or network infrastructure (could still be customer-side)
-5. Escalate to engineering immediately regardless of status page state
+2. Determine if the issue is regional or global
+3. Check whether affected streams share a common encoder or network infrastructure (could still be customer-side)
+4. Escalate to engineering immediately
 
 ### Customer Response Guidance
 - Acknowledge urgency

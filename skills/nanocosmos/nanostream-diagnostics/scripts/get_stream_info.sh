@@ -4,7 +4,7 @@
 #Input arg - [stream name]
 #Output csv - [orga setup status(secure or unsecure)],[stream state(live or not live)],[raw state(live/ended/created/...)]
 #
-#No API key needed -- reads the public GET https://bintu.nanocosmos.de/stream/<name>
+#No API key needed -- reads the public GET https://bintu.nanostream.cloud/stream/<name>
 #route anonymously. The two values this script needs (the h5live websocket
 #playout URL, which tells secure from unsecure, and the platform `state`)
 #are in the keyless record for every stream, secure or not. An org key only
@@ -28,7 +28,7 @@ fi
 
 STREAM_NAME=$1
 
-RESPONSE=$(curl --silent --location "https://bintu.nanocosmos.de/stream/${STREAM_NAME}" \
+RESPONSE=$(curl --silent --location "https://bintu.nanostream.cloud/stream/${STREAM_NAME}" \
 --header 'content-type: application/json')
 
 WEBSOCKET=$(echo "$RESPONSE" | grep -o '"websocket":"[^"]*"' | head -1 | cut -d'"' -f4)

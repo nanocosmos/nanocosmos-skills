@@ -10,7 +10,7 @@
 #  default      Cloud Token Service:  POST https://token.nanostream.cloud/bintu/token
 #               (auth: x-bintu-apikey — needs the real org API key).
 #               Supports audience scoping (--aud) and user scoping (--iss).
-#  --from-login POST https://bintu.nanocosmos.de/user/validate with the
+#  --from-login POST https://bintu.nanostream.cloud/user/validate with the
 #               NANOSTREAM_EMAIL / NANOSTREAM_PASSWORD login (no API key
 #               needed; the token carries that user's own role). No --aud /
 #               --iss here — scoping comes from the user's role.
@@ -36,7 +36,7 @@
 #                  the API key (ANALYTICS_EMAIL/ANALYTICS_PASSWORD also accepted)
 #
 #Prints the token to stdout; a summary (expiry, audiences) goes to stderr.
-#API docs: https://doc.pages.nanocosmos.de/cloudtokenservice-api-docs/
+#API docs: https://api.nanostream.cloud/docs/token/
 
 case "$1" in -h|--help) grep '^#' "$0" | sed 's/^#//'; exit 0 ;; esac
 
@@ -95,7 +95,7 @@ if [ -n "$FROM_LOGIN" ]; then
   RESPONSE=$(BODY_EMAIL="$EMAIL" BODY_PASSWORD="$PASSWORD" BODY_EXP="$EXP" bash -c '
     printf "{\"email\": \"%s\", \"password\": \"%s\", \"exp\": %s}" \
       "$BODY_EMAIL" "$BODY_PASSWORD" "$BODY_EXP" |
-    curl --silent --location "https://bintu.nanocosmos.de/user/validate" \
+    curl --silent --location "https://bintu.nanostream.cloud/user/validate" \
       --header "content-type: application/json" --data @-')
   AUD="(the login user's own role)"
 else

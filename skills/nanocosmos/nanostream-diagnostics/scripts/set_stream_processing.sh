@@ -25,7 +25,7 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/env.sh" || exit 1
 command -v jq >/dev/null 2>&1 || { echo "error: jq is required" >&2; exit 2; }
 
 STREAM="$1"; FEATURES="${2:-rec,replay}"
-API="https://bintu.nanocosmos.de"
+API="https://bintu.nanostream.cloud"
 
 if [[ "$STREAM" =~ ^[0-9a-f]{8}-[0-9a-f]{4}- ]]; then
   ID="$STREAM"

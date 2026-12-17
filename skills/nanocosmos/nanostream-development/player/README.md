@@ -94,7 +94,7 @@ const source = {
 };
 
 if (isUuid(input)) {
-  source.group   = { id: input, apiurl: "https://bintu.nanocosmos.de", security };   // stream/group ID
+  source.group   = { id: input, apiurl: "https://bintu.nanostream.cloud", security };   // stream/group ID
 } else {
   source.entries = [{ h5live: { rtmp: { streamname: input }, security } }];          // stream name
 }

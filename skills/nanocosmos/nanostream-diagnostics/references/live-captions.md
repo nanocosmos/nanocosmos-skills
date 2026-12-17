@@ -28,8 +28,8 @@ A customer asks about enabling live captions, transcription, or multi-language t
 - Enhances accessibility and comprehension in sound-off environments
 
 ### Requirements
-- Feature must be explicitly enabled for the organization (may require additional pricing — contact sales)
-- Secure playback must also be enabled for the organization (an organization-wide setting, not per stream)
+- Enabled for all organizations since November 2026
+- Works on secure and non-secure streams: on a secure stream, pass a playback token for the caption channel too; a non-secure stream needs no token
 - Requires custom integration (not built into default player UI)
 - Stream must be re-ingested after enabling captions for settings to take effect
 - Some ASR services require 24-hour advance notice before use

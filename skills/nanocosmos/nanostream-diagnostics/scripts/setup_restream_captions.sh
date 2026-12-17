@@ -53,7 +53,7 @@ TARGET_LANGS="${TARGET_LANGS:-de,pt-BR}"
 ENGINE="${ENGINE:-deepgram}"
 LOGDIR="${LOGDIR:-/tmp/restream}"
 TOKEN_HOURS="${TOKEN_HOURS:-2}"
-API="https://bintu.nanocosmos.de"
+API="https://bintu.nanostream.cloud"
 mkdir -p "$LOGDIR"
 
 create_stream() {  # create_stream SRC with|without -> JSON record

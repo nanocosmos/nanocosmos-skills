@@ -14,7 +14,7 @@ if [ -z "$1" ]; then
   exit 1
 fi
 
-RESPONSE=$(curl --silent --location "https://bintu.nanocosmos.de/transcoding_profiles" \
+RESPONSE=$(curl --silent --location "https://bintu.nanostream.cloud/transcoding_profiles" \
 --header 'content-type: application/json' \
 --header "${BINTU_AUTH_HEADER}")
 

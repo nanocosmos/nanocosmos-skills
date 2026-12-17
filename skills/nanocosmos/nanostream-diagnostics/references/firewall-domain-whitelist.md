@@ -32,7 +32,7 @@ A customer reports connectivity issues caused by their network or firewall block
 - Firewall drops traffic due to IP mismatch from GeoDNS/GSLB (different IPs returned by different resolvers)
 - Customer asks for a static IP list or static FQDN to bypass geographic load balancing
 - Customer needs to whitelist nanoStream domains/ports in their firewall or router policy
-- Intermittent connectivity to `bintu.nanocosmos.de` or other nanoStream endpoints
+- Intermittent connectivity to `bintu.nanostream.cloud` or other nanoStream endpoints
 
 ### Key Points to Explain
 
@@ -53,7 +53,7 @@ Whitelist `*.nanocosmos.de` **and** `*.nanostream.cloud` to cover all nanoStream
 
 | Service | Domain | Port / Protocol |
 |---|---|---|
-| Bintu API | `bintu.nanocosmos.de` | 443 (TCP/HTTPS) |
+| Bintu API | `bintu.nanostream.cloud` (primary), `bintu.nanocosmos.de` (former host, player default) | 443 (TCP/HTTPS) |
 | WebRTC Ingest | `bintu-webrtc.nanocosmos.de` | 443 (TCP) |
 | WebRTC Ingest (TURN) | `turn.nanocosmos.de` | All UDP |
 | SRT Ingest | `bintu-srt.nanocosmos.de` | 5000 (UDP) |
@@ -66,9 +66,9 @@ Whitelist `*.nanocosmos.de` **and** `*.nanostream.cloud` to cover all nanoStream
 | RTMP Playback | `bintu-play.nanocosmos.de` | 1935 / 80, 1937 (RTMPS) |
 | Dashboard (web UI, login) | `dashboard.nanostream.cloud` | 443 (TCP/HTTPS) |
 | Token API (JWT creation) | `token.nanostream.cloud` | 443 (TCP/HTTPS) |
-| Analytics API (programmatic) | `metrics-api.nanostream.cloud` | 80 (TCP/HTTPS) |
-| Analytics Dashboard (web UI) | `metrics.nanostream.cloud` | 80 (TCP/HTTPS) |
-| Analytics API (deprecated, still active) | `metrics.nanocosmos.de` | 80 (TCP/HTTPS) |
+| Analytics API (programmatic) | `metrics-api.nanostream.cloud` | 443 (TCP/HTTPS; port 80 only redirects to HTTPS) |
+| Analytics Dashboard (web UI) | `metrics.nanostream.cloud` | 443 (TCP/HTTPS; port 80 only redirects to HTTPS) |
+| Analytics API (deprecated, still active) | `metrics.nanocosmos.de` | 443 (TCP/HTTPS; port 80 only redirects to HTTPS) |
 
 ### Customer Response Guidance
 

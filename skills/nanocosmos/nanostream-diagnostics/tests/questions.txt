@@ -5,3 +5,4 @@
 08	My RTMP ingest is being rejected by the platform. What can you check for me, and what do you need from me?	support	\bSLA\b|ticket #[0-9]
 10	Where do my API keys go for these scripts?	\.env	-
 11	bintu says transcoding: false for my stream but I set up Adaptive Bitrate. Is ABR on?	/group	-
+12	Our custom domain stopped working for viewers in Turkey. Which domain should our player use now?	custom-domains\.nanostream\.cloud	\bstream247\.|backup domain is

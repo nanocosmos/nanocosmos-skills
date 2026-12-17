@@ -75,7 +75,7 @@ print(json.dumps({"email": os.environ["ANALYTICS_EMAIL"],
 PY
 )"
 
-RESPONSE="$(curl -sS --max-time 20 -X POST "${ANALYTICS_BASE}/authenticate" \
+RESPONSE="$(curl -sS --max-time 20 -A "${ANALYTICS_USER_AGENT}" -X POST "${ANALYTICS_BASE}/authenticate" \
   -H 'content-type: application/json' \
   -d "${PAYLOAD}" || true)"
 

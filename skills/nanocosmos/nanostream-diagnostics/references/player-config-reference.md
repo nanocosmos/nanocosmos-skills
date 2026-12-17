@@ -302,7 +302,7 @@ options: {
   },
   adaption: {
     rule: 'deviationOfMean2',   // 'none' | 'deviationOfMean' | 'deviationOfMean2' (v4.5+)
-    downStep: 1,                 // int, 1..(entries.length-1), default 1
+    downStep: 1,                 // int, 1..(entries.length-1); default 2 with 3+ entries/renditions, else 1
     omitRenditions: ['low']      // exclude labels or numeric indices from ABR
   }
 }
@@ -484,8 +484,10 @@ onStartBuffering, onStopBuffering, onError, onStats, onMetaData, onMute,
 onUnmute, onVolumeChange, onStreamInfo, onStreamInfoUpdate, onWarning,
 onDestroy, onUpdateSourceInit/Success/Fail/Abort,
 onSwitchStreamInit/Success/Fail/Abort, onServerInfo, onFullscreenChange,
-onActiveVideoElementChange`. Also `onStreamInfoError` (offline/stream-not-found
-— should be wired up, otherwise an offline stream just hangs on "connecting").
+onActiveVideoElementChange`. There is **no** `onStreamInfoError` event (a
+config that sets it is harmless, the handler never fires). An offline or
+not-found stream arrives via **`onError`** (codes 2001–2003 or 4xxx) — wire
+`onError` up, otherwise an offline stream just hangs on "connecting".
 A config with non-function values under `events.*` is invalid.
 
 ### 10. `tweaks` block — buffer (H5Live only, "can cause unstable playback")
@@ -531,7 +533,7 @@ the Analytics Dashboard — request from your nanocosmos contact), see
 | `eventId` | optional |
 | `statsInterval` | optional, seconds, min 5, default 10 |
 | `customField1`..`customField10` | optional |
-| `serverDomain` | optional, white-label domain, default `glog1.nanocosmos.de` (v4.31.0+) |
+| `serverDomain` | optional, white-label domain (v4.31.0+). Default `glog1.nanocosmos.de`; from 5.1.0, when `source.general.baseDomain` is set, the default becomes `telemetry.<baseDomain>` |
 
 If `metrics` is present at all, `accountId`+`accountKey` should both be
 present — one without the other is a plausible misconfig. Placeholder
@@ -629,8 +631,10 @@ a customer pastes a URL:
   `playback.autoplay` to actually work — a config with `autoplay:true` inside
   a WebView that hasn't set these will silently not autoplay. This is a
   native-app setting, not something fixable in the player config itself.
-- **Supported browsers**: Chrome 54+, Firefox 48+, Edge, IE11 (Win8.1+),
-  Safari iOS/macOS 10+. Needs HTML5 video, WebSockets, MSE, fMP4/H264/AAC.
+- **Supported browsers (player 5)**: Chromium-based browsers 60+ (Chrome,
+  Edge, Opera, …), Firefox 55+, Safari 11+ (macOS/iOS). Internet Explorer
+  (IE11) is not supported by player 5. Needs HTML5 video, WebSockets, MSE,
+  fMP4/H264/AAC. Current list: https://docs.nanocosmos.net/docs/nanoplayer/nanoplayer_v5_migration_guide
   Browser emulation mode is explicitly unsupported/unreliable for testing —
   don't debug a config against an emulated device profile.
 - **`crossOrigin: 'anonymous'`** required if the integration does canvas
@@ -698,7 +702,8 @@ then soft warnings.
 - Config relies on `videoId` + MOQ enabled without disabling
   `enableMediaOverQuic` — canvas-vs-video mismatch risk.
 - `apiurl` (on `source.group` or an entry's `bintu`) set to something other
-  than the default `https://bintu.nanocosmos.de` → highlight it as worth a
+  than the default `https://bintu.nanocosmos.de` or the primary host `https://bintu.nanostream.cloud`
+  (same API) → highlight it as worth a
   second look/confirmation, not as inherently wrong — a non-default API host
   can be a legitimate regional/dedicated endpoint. See §2/§3.
 - `h5live.token` present on an entry whose `rtmp.url` is `localhost`/absent

@@ -20,21 +20,15 @@ HASH="$(token_orga_hash "${TOKEN}" || true)"
 NAME="$(token_claim "${TOKEN}" organization.name || true)"
 IAT="$(token_claim "${TOKEN}" iat || true)"
 EXP="$(token_claim "${TOKEN}" exp || true)"
-LEVEL="$(token_sidecar_field "${TOKEN}" 3 || true)"
 
 echo "base url     : ${ANALYTICS_BASE}"
 echo "account      : ${ANALYTICS_EMAIL:-<token auth, no email in .env>}"
-echo "organisation : ${NAME:-<unknown>} (hash: ${HASH:-<unknown>})"
+# An access token carries no organisation name; only /authenticate reports it.
+NAME_FALLBACK="<unknown>"
+if [ -n "${NANO_API_TOKEN:-}" ]; then NAME_FALLBACK="<not in access token>"; fi
+echo "organisation : ${NAME:-${NAME_FALLBACK}} (hash: ${HASH:-<unknown>})"
 
-if [ -n "${LEVEL}" ]; then
-  case "${LEVEL}" in
-    0) echo "access level : 0 (NONE)" ;;
-    1) echo "access level : 1 (BASIC)" ;;
-    2) echo "access level : 2 (FULL)" ;;
-    3) echo "access level : 3 (PREMIUM)" ;;
-    *) echo "access level : ${LEVEL}" ;;
-  esac
-fi
+print_access_level "${TOKEN}"
 
 if [ -n "${IAT}" ] && [ -n "${EXP}" ]; then
   # The API does not set this lifetime — /authenticate passes the bintu token

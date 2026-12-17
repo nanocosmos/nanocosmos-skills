@@ -82,3 +82,46 @@ token_orga_hash() {
   done
   return 1
 }
+
+# Prints the access level code (0 NONE to 4 ADMIN): the sidecar first, else the JWT claim
+# 'metrics' as the API reads it (missing or 'null' is 0). Exit 1 when neither gives a level.
+token_access_level() {
+  local _tok="$1" _lvl
+  if _lvl="$(token_sidecar_field "${_tok}" 3)"; then
+    printf '%s' "${_lvl}"
+    return 0
+  fi
+  printf '%s' "${_tok}" | "${PY}" -c "
+import sys, json, base64
+parts = sys.stdin.read().strip().split('.')
+if len(parts) < 2:
+    sys.exit(1)
+try:
+    p = json.loads(base64.urlsafe_b64decode(parts[1] + '=' * (-len(parts[1]) % 4)))
+except Exception:
+    sys.exit(1)
+if not isinstance(p, dict):
+    sys.exit(1)
+m = p.get('metrics')
+name = m.upper() if isinstance(m, str) and m and m != 'null' else 'NONE'
+codes = {'NONE': 0, 'BASIC': 1, 'FULL': 2, 'PREMIUM': 3, 'ADMIN': 4}
+if name not in codes:
+    sys.exit(1)
+print(codes[name])
+" 2>/dev/null
+}
+
+# Prints the 'access level' line of the whoami scripts, or nothing when the level is unknown.
+print_access_level() {
+  local _lvl
+  _lvl="$(token_access_level "$1" || true)"
+  case "${_lvl}" in
+    '') ;;
+    0) echo "access level : 0 (NONE)" ;;
+    1) echo "access level : 1 (BASIC)" ;;
+    2) echo "access level : 2 (FULL)" ;;
+    3) echo "access level : 3 (PREMIUM)" ;;
+    4) echo "access level : 4 (ADMIN)" ;;
+    *) echo "access level : ${_lvl}" ;;
+  esac
+}

@@ -87,7 +87,8 @@ for f in $FILES; do
     md="$OUT/$label.md"
     { echo "# $label"; echo; echo "**prompt:** $prompt"; echo; echo "**expect:** \`$expect\`  **never:** \`$never\`  **tier:** $TIER"; echo; echo "---"; echo; } > "$md"
     start=$(date +%s)
-    answer=$(cd "$CWD" && timeout "$TIMEOUT" claude -p "$prompt" --model "$MODEL" --allowedTools "Bash,Read,Glob,Grep,Skill" --output-format text 2>"$OUT/$label.stderr" || echo "[runner: claude -p failed or timed out after ${TIMEOUT}s — see $label.stderr]")
+    # </dev/null: claude -p appends stdin to the prompt, and stdin here is the question file.
+    answer=$(cd "$CWD" && timeout "$TIMEOUT" claude -p "$prompt" --model "$MODEL" --allowedTools "Bash,Read,Glob,Grep,Skill" --output-format text </dev/null 2>"$OUT/$label.stderr" || echo "[runner: claude -p failed or timed out after ${TIMEOUT}s — see $label.stderr]")
     secs=$(( $(date +%s) - start )); printf '%s\n' "$answer" >> "$md"
     verdict="PASS"; why=""
     if [ "$never" != "-" ] && hit=$(printf '%s' "$answer" | grep -oiE -e "$never" | head -1) && [ -n "$hit" ]; then

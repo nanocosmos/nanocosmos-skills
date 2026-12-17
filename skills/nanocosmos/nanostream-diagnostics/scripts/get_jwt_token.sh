@@ -16,12 +16,9 @@
 #Minting via CTS authenticates with the API key only — a NANO_API_TOKEN
 #cannot substitute here.
 #
-#Recommended lifetime: the live /api/v1/splay endpoint does not itself
-#enforce a cap -- confirmed empirically with a 100-day exp, accepted and
-#minted as requested, despite player-config-reference.md's note that
-#"revocable tokens cap exp at 24 hours" (that note may describe a different
-#mechanism -- the revocation/force-disconnect window -- rather than the
-#JWT's own exp; unconfirmed, flagged for review rather than corrected here).
+#Recommended lifetime: this script mints NON-revocable tokens, which take
+#any exp (a 100-day exp is minted as requested). The 24-hour cap in
+#player-config-reference.md applies to revocable tokens only.
 #Recommended practice for a customer's PRODUCTION integration is still a
 #short-lived (<24h) token scoped per-stream/per-group where the player
 #config allows it, refreshed server-side -- see security-tokens.md. An

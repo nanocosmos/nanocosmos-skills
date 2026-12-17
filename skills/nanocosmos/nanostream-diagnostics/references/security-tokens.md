@@ -22,7 +22,7 @@ severity_default: MEDIUM
 A customer asks about securing their stream, setting up playback tokens, or is experiencing token-related errors.
 
 ### Security Layers
-1. **API Keys** — backend bintu API access (Dashboard > Organization > API Keys)
+1. **API Keys** — backend bintu API access (Dashboard > Organisation > Overview, section API Access, row type Api Key)
 2. **Secure Tokens (Playback Tokens)** — viewer/player authentication
 3. **Stream Keys** — unique ingest credentials
 4. **Webhook Signatures** — secure webhook verification

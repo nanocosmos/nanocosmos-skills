@@ -64,7 +64,7 @@ A customer asks about injecting or receiving timecode or timed metadata in a liv
    - Enable via Dashboard: stream settings → Add Timecode Injection
    - Or via Bintu API: see Bintu API docs — Set Timecode endpoint
    - Restart the stream after enabling for settings to take effect
-   - Recommended interval: **1000ms** (default); reduce to **500ms** for sub-second precision
+   - Interval: the Dashboard default is **2000 ms** (allowed range 500–3,600,000 ms; the Dashboard recommends 1000–5000 ms); use **500 ms** for sub-second precision
    - Check if the account is on a trial plan — the add-on may not be enabled; contact support to enable it
 
 4. **Player configuration (required for both approaches):**
@@ -108,7 +108,7 @@ A customer asks about injecting or receiving timecode or timed metadata in a liv
 ### Documentation
 - Dashboard timecode setup: https://docs.nanocosmos.net/docs/cloud-frontend-v3/Dashboard_Start_Streaming#add-timecode-injection
 - NanoPlayer onMetaData API: https://docs.nanocosmos.net/docs/nanoplayer/nanoplayer_api#NanoPlayer..event_onMetaData
-- Bintu API — Set Timecode: https://doc.pages.nanocosmos.de/bintuapi-docs/#operation/Set%20Timecode
+- Bintu API — Set Timecode: https://api.nanostream.cloud/docs/bintu/#operation/Set%20Timecode
 
 ### Contact nanocosmos support when
 - The Timecode Add-on needs enabling on the account — contact nanocosmos support

@@ -31,8 +31,8 @@ A customer is setting up their encoder for the first time or asking for configur
 | Video codec | H.264 |
 | Audio codec | AAC |
 | Keyframe interval | 2 seconds |
-| B-frames | Disabled |
-| Bitrate | 1–6 Mbps (max 6 Mbps) |
+| B-frames | Disabled for the lowest latency (accepted, but add delay) |
+| Bitrate | 1–6 Mbps typical; no fixed upper limit at ingest |
 | Resolution | Up to 1080p |
 
 **Common resolutions and bitrates:**

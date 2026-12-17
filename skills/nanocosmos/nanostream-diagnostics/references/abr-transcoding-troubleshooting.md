@@ -53,7 +53,7 @@ An ABR/multi-bitrate stream plays only its **passthrough (original ingest)** ren
 For streams of your own organisation, the public API has everything needed (auth: your orga key — same `BINTU_API_KEY` as the scripts):
 
 ```
-GET https://bintu.nanocosmos.de/stream/<STREAM_NAME>/group
+GET https://bintu.nanostream.cloud/stream/<STREAM_NAME>/group
     header: x-bintu-apikey: <BINTU_API_KEY>
 ```
 

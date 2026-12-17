@@ -3,10 +3,10 @@ name: "nanostudio"
 description: "nanoStudio — nanocosmos's real-time production tools product line, working in combination with nanoStream delivery. Covers nanoStudio Chroma: server-side chroma-key and multi-brand compositing that sends branded live streams into nanoStream and to global destinations. Setup, branded outputs, keying, multi-operator security"
 license: (c) nanocosmos
 metadata:
-  version: 1.1.1
+  version: 1.1.3
   author: nanocosmos
   category: streaming-production
-  updated: 2026-10-29
+  updated: 2026-11-25
 ---
 
 # nanoStudio — Real-Time Production Tools

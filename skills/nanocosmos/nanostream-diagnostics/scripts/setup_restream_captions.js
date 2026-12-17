@@ -40,7 +40,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 
-const API = 'https://bintu.nanocosmos.de';
+const API = 'https://bintu.nanostream.cloud';
 const CTS = 'https://token.nanostream.cloud/api/v1/splay';
 const SCRIPT_DIR = __dirname;
 
