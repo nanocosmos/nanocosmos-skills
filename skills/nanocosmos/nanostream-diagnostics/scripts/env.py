@@ -50,6 +50,32 @@ ENV_CANDIDATES = [os.environ["NANOCOSMOS_ENV_FILE"]] if os.environ.get("NANOCOSM
 ]
 HINT = "hint: add BINTU_API_KEY=<your orga API key> to ~/.config/nanocosmos/.env or a .env next to the scripts (see scripts/.env.example; scripts/init_env.sh creates it)"
 
+# Hosts (same variables and defaults as env.sh): set them in .env or in the
+# environment when the account runs on other hosts (white-label domains, a
+# dedicated setup, any host nanocosmos gave you).
+HOST_DEFAULTS = {
+    "BINTU_API_URL": "https://bintu.nanostream.cloud",
+    "CTS_API_URL": "https://token.nanostream.cloud",
+    "BINTU_INGEST_URL": "rtmp://bintu-stream.nanocosmos.de:1935/live",
+    "BINTU_PLAY_URL": "rtmp://bintu-play.nanocosmos.de/play",
+    "BINTU_SPLAY_URL": "rtmp://bintu-splay.nanocosmos.de/splayrtmp",
+}
+
+
+def url(name):
+    """Host variable `name` from the environment, else its default; call it
+    after load() so a value from the .env file is seen."""
+    return (os.environ.get(name) or HOST_DEFAULTS[name]).rstrip("/")
+
+
+def _note_hosts():
+    """Name non-default hosts once on stderr: the credential is sent there."""
+    changed = [f"{k}={url(k)}" for k, d in HOST_DEFAULTS.items() if url(k) != d]
+    if changed and not os.environ.get("NANO_HOSTS_NOTED"):
+        print("note: not the default hosts: " + " ".join(changed), file=sys.stderr)
+    os.environ["NANO_HOSTS_NOTED"] = "1"
+
+
 ENV_FILE_DIR = None  # directory the .env was found in (anchors a relative FFPROBE_PATH)
 
 
@@ -94,8 +120,11 @@ def load(public_fallback=False, optional_key=False, require_key=False):
         # a bash wrapper already ran env.sh: respect its result and warnings
         return os.environ["BINTU_AUTH_HEADER"]
 
-    if not os.environ.get("BINTU_API_KEY") or not os.environ.get("FFPROBE_PATH"):
+    preset_ffprobe = os.environ.get("FFPROBE_PATH", "")
+    if (not os.environ.get("BINTU_API_KEY") or not preset_ffprobe
+            or not all(os.environ.get(k) for k in HOST_DEFAULTS)):
         _load_env_file()
+    _note_hosts()
 
     key = os.environ.get("BINTU_API_KEY", "")
     token = os.environ.get("NANO_API_TOKEN", "")
@@ -122,7 +151,7 @@ def load(public_fallback=False, optional_key=False, require_key=False):
     # ffprobe: a relative FFPROBE_PATH written in .env is anchored to the
     # directory the .env was found in, not the caller's cwd
     ffprobe = os.environ.get("FFPROBE_PATH", "")
-    if ffprobe and ENV_FILE_DIR and not os.path.isabs(ffprobe):
+    if ffprobe and not preset_ffprobe and ENV_FILE_DIR and not os.path.isabs(ffprobe):
         ffprobe = os.path.join(ENV_FILE_DIR, ffprobe)
     os.environ["FFPROBE_PATH"] = ffprobe or "ffprobe"
 

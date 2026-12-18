@@ -86,7 +86,7 @@ parse_probe_json() {
 }
 
 for ATTEMPT in $(seq 1 ${MAX_ATTEMPTS}); do
-  RAW=$(${FFPROBE_PATH} -v error -rw_timeout 20000000 -show_entries "stream=codec_name,codec_type,profile,level,pix_fmt,width,height,bit_rate:frame=pts_time,pict_type" -of json -read_intervals "%+${READ_WINDOW_S}" rtmp://bintu-play.nanocosmos.de/play/${STREAM_NAME} 2>/dev/null)
+  RAW=$(${FFPROBE_PATH} -v error -rw_timeout 20000000 -show_entries "stream=codec_name,codec_type,profile,level,pix_fmt,width,height,bit_rate:frame=pts_time,pict_type" -of json -read_intervals "%+${READ_WINDOW_S}" "${BINTU_PLAY_URL}/${STREAM_NAME}" 2>/dev/null)
 
   if [ -z "$RAW" ]; then
     [ "$ATTEMPT" -eq "$MAX_ATTEMPTS" ] && { echo "error: no frame data received after ${MAX_ATTEMPTS} attempts"; exit 1; }

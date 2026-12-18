@@ -23,10 +23,13 @@
 # <script dir>/.env, <script dir>/../.env, ~/.config/nanocosmos/.env, $PWD/.env.
 # NANOCOSMOS_ENV_FILE=<path> makes that file the only one read.
 #
+# Host: BINTU_API_URL (environment or the same .env) for an account on another
+# API host (white-label domain, dedicated setup); default
+# https://bintu.nanostream.cloud. A non-default host is named on stderr.
+#
 # API reference: https://docs.nanocosmos.net/docs/cloud/bintu_api
 #                https://api.nanostream.cloud/docs/bintu/#operation/Create%20Stream
 
-API_URL="${BINTU_API_URL:-https://bintu.nanostream.cloud}"
 TAGS=()
 PROFILES=()
 PROCESSING=""
@@ -49,7 +52,8 @@ done
 
 # ---- credential --------------------------------------------------------------
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-if [ -z "${BINTU_API_KEY}" ] && [ -z "${NANO_API_TOKEN}" ]; then
+if { [ -z "${BINTU_API_KEY}" ] && [ -z "${NANO_API_TOKEN}" ]; } || [ -z "${BINTU_API_URL}" ]; then
+  HAVE_CRED="${BINTU_API_KEY}${NANO_API_TOKEN}"
   if [ -n "${NANOCOSMOS_ENV_FILE}" ]; then
     CANDIDATES=("${NANOCOSMOS_ENV_FILE}")
   else
@@ -58,12 +62,19 @@ if [ -z "${BINTU_API_KEY}" ] && [ -z "${NANO_API_TOKEN}" ]; then
   fi
   for f in "${CANDIDATES[@]}"; do
     if [ -f "$f" ]; then
-      BINTU_API_KEY="$(sed -n 's/^BINTU_API_KEY=//p' "$f" | tail -1 | tr -d '"'"'"'\r')"
-      NANO_API_TOKEN="$(sed -n 's/^NANO_API_TOKEN=//p' "$f" | tail -1 | tr -d '"'"'"'\r')"
+      # values already set in the environment win over the file
+      if [ -z "${HAVE_CRED}" ]; then
+        BINTU_API_KEY="$(sed -n 's/^BINTU_API_KEY=//p' "$f" | tail -1 | tr -d '"'"'"'\r')"
+        NANO_API_TOKEN="$(sed -n 's/^NANO_API_TOKEN=//p' "$f" | tail -1 | tr -d '"'"'"'\r')"
+      fi
+      [ -z "${BINTU_API_URL}" ] && BINTU_API_URL="$(sed -n 's/^BINTU_API_URL=//p' "$f" | tail -1 | tr -d '"'"'"'\r')"
       break
     fi
   done
 fi
+API_URL="${BINTU_API_URL:-https://bintu.nanostream.cloud}"
+API_URL="${API_URL%/}"
+[ "${API_URL}" != "https://bintu.nanostream.cloud" ] && echo "note: not the default host: BINTU_API_URL=${API_URL}" >&2
 # Prefer the expiring access token over the never-expiring API key.
 if [ -n "${NANO_API_TOKEN}" ]; then
   AUTH_HEADER="x-bintu-token: ${NANO_API_TOKEN}"

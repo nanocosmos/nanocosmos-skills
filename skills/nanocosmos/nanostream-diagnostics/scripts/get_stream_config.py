@@ -61,7 +61,6 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import env  # noqa: E402
 
-API = "https://bintu.nanostream.cloud"
 MAX_HOPS = 20
 
 
@@ -77,7 +76,7 @@ class Bintu:
         self.keyless = not auth_header
 
     def get(self, path):
-        req = urllib.request.Request(API + path, headers=self.headers)
+        req = urllib.request.Request(env.url("BINTU_API_URL") + path, headers=self.headers)
         with urllib.request.urlopen(req, timeout=30) as r:
             return json.load(r)
 

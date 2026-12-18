@@ -14,6 +14,9 @@
 #
 # Environment:
 #   SRC_URL / DST_URL   full input / output URLs (override the defaults above)
+#   BINTU_PLAY_URL / BINTU_INGEST_URL
+#                       base URLs for accounts on other hosts; the stream name
+#                       is appended (defaults: the two URLs above without it)
 #   RW_TIMEOUT          socket read/write timeout in microseconds (default 15000000
 #                       = 15 s). Without it ffmpeg blocks forever on a dead TCP
 #                       connection -- seen after the relay host slept: the target
@@ -35,8 +38,10 @@ if [ -z "$DST" ]; then
 fi
 command -v ffmpeg >/dev/null 2>&1 || { echo "error: ffmpeg is required (macOS: brew install ffmpeg)" >&2; exit 2; }
 
-SRC_URL="${SRC_URL:-rtmp://bintu-play.nanocosmos.de/play/${SRC}}"
-DST_URL="${DST_URL:-rtmp://bintu-stream.nanocosmos.de:1935/live/${DST}}"
+BINTU_PLAY_URL="${BINTU_PLAY_URL:-rtmp://bintu-play.nanocosmos.de/play}"
+BINTU_INGEST_URL="${BINTU_INGEST_URL:-rtmp://bintu-stream.nanocosmos.de:1935/live}"
+SRC_URL="${SRC_URL:-${BINTU_PLAY_URL%/}/${SRC}}"
+DST_URL="${DST_URL:-${BINTU_INGEST_URL%/}/${DST}}"
 RW_TIMEOUT="${RW_TIMEOUT:-15000000}"
 RESTART_DELAY="${RESTART_DELAY:-5}"
 

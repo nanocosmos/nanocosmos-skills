@@ -12,6 +12,11 @@
 #              stream (standard ingest, passthrough)
 #   -u URL     full RTMP ingest URL (overrides -H and the stream name in the
 #              URL), e.g. the exact URL from the Dashboard
+#
+#   BINTU_INGEST_URL (environment): RTMP ingest base URL for an account on
+#   another ingest host, e.g. rtmp://ingest.example.com/live; the stream name
+#   is appended. Used when neither -H nor -u is given.
+#
 #   -S SIZE    video size (default 1280x720)
 #   -r FPS     frame rate (default 30; GOP is fixed at 2 seconds)
 #   -b RATE    video bitrate (default 1000k)
@@ -42,7 +47,7 @@ usage() { awk 'NR > 2 && !/^#/ { exit } NR > 2 { sub(/^# ?/, ""); print }' "$0";
 
 STREAM=""
 INPUT=testsrc
-HOST=vtrans
+HOST=""
 OUT=""
 SIZE=1280x720
 FPS=30
@@ -80,7 +85,10 @@ if [ -z "$OUT" ]; then
       exit 1
     fi
   fi
-  case $HOST in
+  if [ -z "$HOST" ] && [ -n "$BINTU_INGEST_URL" ]; then
+    OUT="${BINTU_INGEST_URL%/}/$STREAM"
+  fi
+  [ -z "$OUT" ] && case ${HOST:-vtrans} in
     vtrans) OUT="rtmp://bintu-vtrans.nanocosmos.de/live/$STREAM" ;;
     stream) OUT="rtmp://bintu-stream.nanocosmos.de/live/$STREAM" ;;
     *) echo "error: unknown host '$HOST' (use vtrans or stream, or -u URL)" >&2; exit 1 ;;

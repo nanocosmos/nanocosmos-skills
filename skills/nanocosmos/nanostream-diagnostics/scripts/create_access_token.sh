@@ -95,7 +95,7 @@ if [ -n "$FROM_LOGIN" ]; then
   RESPONSE=$(BODY_EMAIL="$EMAIL" BODY_PASSWORD="$PASSWORD" BODY_EXP="$EXP" bash -c '
     printf "{\"email\": \"%s\", \"password\": \"%s\", \"exp\": %s}" \
       "$BODY_EMAIL" "$BODY_PASSWORD" "$BODY_EXP" |
-    curl --silent --location "https://bintu.nanostream.cloud/user/validate" \
+    curl --silent --location "${BINTU_API_URL}/user/validate" \
       --header "content-type: application/json" --data @-')
   AUD="(the login user's own role)"
 else
@@ -106,7 +106,7 @@ else
   [ -n "$CUSTOM" ] && BODY="${BODY}, \"custom\": \"${CUSTOM}\""
   BODY="${BODY}}"
 
-  RESPONSE=$(curl --silent --location "https://token.nanostream.cloud/bintu/token" \
+  RESPONSE=$(curl --silent --location "${CTS_API_URL}/bintu/token" \
     --header 'content-type: application/json' \
     --header "x-bintu-apikey: ${BINTU_API_KEY}" \
     --data "$BODY")

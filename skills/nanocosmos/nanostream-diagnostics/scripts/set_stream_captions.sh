@@ -26,7 +26,7 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/env.sh" || exit 1
 command -v jq >/dev/null 2>&1 || { echo "error: jq is required" >&2; exit 2; }
 
 STREAM="$1"; SOURCE_LANG="${2:-en}"; TARGET_LANGS="${3:-}"; ENGINE="${ENGINE:-deepgram}"
-API="https://bintu.nanostream.cloud"
+API="${BINTU_API_URL}"
 
 # resolve a stream name to its id (the options route takes the id)
 if [[ "$STREAM" =~ ^[0-9a-f]{8}-[0-9a-f]{4}- ]]; then

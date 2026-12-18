@@ -53,7 +53,7 @@ TARGET_LANGS="${TARGET_LANGS:-de,pt-BR}"
 ENGINE="${ENGINE:-deepgram}"
 LOGDIR="${LOGDIR:-/tmp/restream}"
 TOKEN_HOURS="${TOKEN_HOURS:-2}"
-API="https://bintu.nanostream.cloud"
+API="${BINTU_API_URL}"
 mkdir -p "$LOGDIR"
 
 create_stream() {  # create_stream SRC with|without -> JSON record
@@ -100,7 +100,7 @@ done
 
 # 4. orga-wide playback token for the (secure) target organisation
 EXP=$(( $(date +%s) + TOKEN_HOURS * 3600 ))
-TOKEN=$(curl --silent --max-time 20 "https://token.nanostream.cloud/api/v1/splay" \
+TOKEN=$(curl --silent --max-time 20 "${CTS_API_URL}/api/v1/splay" \
   --header "x-bintu-apikey: ${BINTU_API_KEY}" --header 'content-type: application/json' \
   --data "{\"orgawide\":true,\"exp\":${EXP}}" | jq -r '.data.token // empty')
 if [ -n "$TOKEN" ]; then

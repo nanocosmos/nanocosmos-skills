@@ -40,8 +40,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 
-const API = 'https://bintu.nanostream.cloud';
-const CTS = 'https://token.nanostream.cloud/api/v1/splay';
+// Hosts: BINTU_API_URL / CTS_API_URL from the shell or .env (accounts on other
+// hosts); read after loadDotEnv(). relay_stream.sh reads BINTU_PLAY_URL and
+// BINTU_INGEST_URL from the same environment.
+const apiBase = () => (process.env.BINTU_API_URL || 'https://bintu.nanostream.cloud').replace(/\/$/, '');
+const ctsBase = () => (process.env.CTS_API_URL || 'https://token.nanostream.cloud').replace(/\/$/, '');
 const SCRIPT_DIR = __dirname;
 
 // ---- credentials: environment wins, then the first .env found (same order as env.sh)
@@ -70,7 +73,7 @@ function loadDotEnv() {
 }
 
 async function api(method, route, body, apiKey) {
-  const res = await fetch(`${API}${route}`, {
+  const res = await fetch(`${apiBase()}${route}`, {
     method,
     headers: { 'x-bintu-apikey': apiKey, 'content-type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -152,7 +155,7 @@ async function main() {
 
   // 4. orga-wide playback token (secure org)
   const exp = Math.floor(Date.now() / 1000) + TOKEN_HOURS * 3600;
-  const tok = await fetch(CTS, {
+  const tok = await fetch(`${ctsBase()}/api/v1/splay`, {
     method: 'POST',
     headers: { 'x-bintu-apikey': apiKey, 'content-type': 'application/json' },
     body: JSON.stringify({ orgawide: true, exp }),

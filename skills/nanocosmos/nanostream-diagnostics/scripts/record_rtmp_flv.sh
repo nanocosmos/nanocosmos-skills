@@ -24,7 +24,9 @@ OUTDIR="${3:-$HOME/Downloads}"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 OUT="${OUTDIR}/${STREAM}_${STAMP}_rtmp.mp4"
 LOG="${OUTDIR}/${STREAM}_${STAMP}_rtmp.log"
-INPUT="rtmp://bintu-play.nanocosmos.de/play/${STREAM}"
+# BINTU_PLAY_URL: RTMP playback base URL for accounts on other hosts
+BINTU_PLAY_URL="${BINTU_PLAY_URL:-rtmp://bintu-play.nanocosmos.de/play}"
+INPUT="${BINTU_PLAY_URL%/}/${STREAM}"
 
 mkdir -p "${OUTDIR}"
 

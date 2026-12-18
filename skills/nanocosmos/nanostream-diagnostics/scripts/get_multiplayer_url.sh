@@ -50,7 +50,7 @@ source "${SCRIPT_DIR}/env.sh" || exit 1
 command -v jq >/dev/null 2>&1 || { echo "error: jq is required (brew install jq)" >&2; exit 1; }
 
 MULTIPLAYER="https://web.pages.gitlab.nanocosmos.cloud/multiplayer/multiplayer.html"
-BINTU_API="https://bintu.nanostream.cloud"
+BINTU_API="${BINTU_API_URL}"
 
 # ---------------------------------------------------------------- options
 

@@ -3,10 +3,10 @@ name: "nanostream-development"
 description: "Manage Live Streams for the nanocosmos platform (nanoStream core), including live playback and browser ingest. Use for ANY nanoPlayer / NanoPlayer work: building, editing or opening a player page, test page, statistics or demo page, player config (setup, source, entries, group, jwtoken), embedding the player, playing a stream by name or ID; for nanoStream Webcaster pages that send a camera, microphone or screen from the browser (WebRTC ingest, webcaster/broadcast/go-live pages); for creating streams in bintu (Dashboard or API, scripts/create_stream.sh); test streams with ffmpeg, and the bintu stream API. Always nanoplayer.5.min.js, never player 4; start from the templates in player/. Docs: docs.nanocosmos.net."
 license: (c) nanocosmos
 metadata:
-  version: 1.4.8
+  version: 1.4.9
   author: nanocosmos
   category: streaming
-  updated: 2026-12-16
+  updated: 2026-12-18
 ---
 
 # nanoStream Context
@@ -807,7 +807,9 @@ stream name and ingest URL. Guide: https://docs.nanocosmos.net/docs/dashboard/st
 **Script:** `scripts/create_stream.sh` creates a stream with an expiring access token
 (`NANO_API_TOKEN`, preferred when both are set) or your organisation's API key (`BINTU_API_KEY`,
 Dashboard → Organisation), read from the
-environment or `.env` (`~/.config/nanocosmos/.env`):
+environment or `.env` (`~/.config/nanocosmos/.env`). An account on another API host (white-label
+domain, dedicated setup) sets `BINTU_API_URL` the same way; `scripts/send_test_stream.sh` takes
+`BINTU_INGEST_URL` (RTMP ingest base URL) or `-u` with the full ingest URL:
 
 ```bash
 scripts/create_stream.sh                          # passthrough stream

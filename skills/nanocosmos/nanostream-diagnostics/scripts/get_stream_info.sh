@@ -28,7 +28,7 @@ fi
 
 STREAM_NAME=$1
 
-RESPONSE=$(curl --silent --location "https://bintu.nanostream.cloud/stream/${STREAM_NAME}" \
+RESPONSE=$(curl --silent --location "${BINTU_API_URL}/stream/${STREAM_NAME}" \
 --header 'content-type: application/json')
 
 WEBSOCKET=$(echo "$RESPONSE" | grep -o '"websocket":"[^"]*"' | head -1 | cut -d'"' -f4)

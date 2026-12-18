@@ -26,11 +26,25 @@
 # on stderr and leaves BINTU_AUTH_HEADER empty -- the script must cope with
 # an empty header. Used by get_stream_config.sh.
 #
+# Hosts: every script takes its API and media hosts from the variables below,
+# so an account on other hosts (white-label domains, a dedicated setup, any
+# host nanocosmos gave you) needs no script change. Set them in the same .env
+# or in the environment; a value set in the environment wins over the file.
+#   BINTU_API_URL     bintu API              default https://bintu.nanostream.cloud
+#   CTS_API_URL       Cloud Token Service    default https://token.nanostream.cloud
+#   BINTU_INGEST_URL  RTMP ingest base URL   default rtmp://bintu-stream.nanocosmos.de:1935/live
+#   BINTU_PLAY_URL    RTMP playback base URL default rtmp://bintu-play.nanocosmos.de/play
+#   BINTU_SPLAY_URL   secure RTMP playback   default rtmp://bintu-splay.nanocosmos.de/splayrtmp
+# A host other than the default is named once on stderr ("note: ..."), because
+# the scripts send your credential to it.
+#
 # Python scripts use env.py, which mirrors this file; when a bash wrapper has
 # already sourced env.sh, env.py picks up the exported BINTU_AUTH_HEADER and
 # does not repeat the lookup or the warning.
 
 ENV_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+_NANO_HOST_VARS="BINTU_API_URL CTS_API_URL BINTU_INGEST_URL BINTU_PLAY_URL BINTU_SPLAY_URL"
 
 # Loads a .env like `source` and exports its keys (set -a). Accepts Windows line ends
 # and spaces around "=" (KEY = value), as env.py does.
@@ -40,12 +54,16 @@ load_env_file() {
   set +a
 }
 
-if [ -z "${BINTU_API_KEY:-}" ] || [ -z "${FFPROBE_PATH:-}" ]; then
+if [ -z "${BINTU_API_KEY:-}" ] || [ -z "${FFPROBE_PATH:-}" ] || [ -z "${BINTU_API_URL:-}" ] || [ -z "${CTS_API_URL:-}" ] \
+   || [ -z "${BINTU_INGEST_URL:-}" ] || [ -z "${BINTU_PLAY_URL:-}" ] || [ -z "${BINTU_SPLAY_URL:-}" ]; then
   # a credential the caller already set wins over the .env file -- e.g.
   # BINTU_API_KEY="$KEY" bash scripts/get_stream_config.sh ... or a wrapper
-  # that sets the key per call must not be overridden by the repo-root .env
+  # that sets the key per call must not be overridden by the repo-root .env.
+  # The same holds for the host variables and FFPROBE_PATH.
   _PRESET_BINTU_API_KEY="${BINTU_API_KEY:-}"
   _PRESET_NANO_API_TOKEN="${NANO_API_TOKEN:-}"
+  _PRESET_FFPROBE_PATH="${FFPROBE_PATH:-}"
+  for _V in ${_NANO_HOST_VARS}; do eval "_PRESET_${_V}=\"\${${_V}:-}\""; done
   if [ -n "${NANOCOSMOS_ENV_FILE:-}" ]; then
     _ENV_CANDIDATES=("${NANOCOSMOS_ENV_FILE:-}")
   else
@@ -60,8 +78,36 @@ if [ -z "${BINTU_API_KEY:-}" ] || [ -z "${FFPROBE_PATH:-}" ]; then
   done
   [ -n "${_PRESET_BINTU_API_KEY:-}" ] && BINTU_API_KEY="${_PRESET_BINTU_API_KEY:-}"
   [ -n "${_PRESET_NANO_API_TOKEN:-}" ] && NANO_API_TOKEN="${_PRESET_NANO_API_TOKEN:-}"
-  unset _PRESET_BINTU_API_KEY _PRESET_NANO_API_TOKEN _ENV_CANDIDATES
+  # a preset FFPROBE_PATH is the caller's own path: never anchored to the .env folder
+  [ -n "${_PRESET_FFPROBE_PATH:-}" ] && { FFPROBE_PATH="${_PRESET_FFPROBE_PATH:-}"; ENV_FILE_DIR=""; }
+  for _V in ${_NANO_HOST_VARS}; do
+    eval "_P=\"\${_PRESET_${_V}:-}\""
+    [ -n "${_P}" ] && eval "${_V}=\"\${_P}\""
+    unset "_PRESET_${_V}"
+  done
+  unset _PRESET_BINTU_API_KEY _PRESET_NANO_API_TOKEN _PRESET_FFPROBE_PATH _ENV_CANDIDATES _V _P
 fi
+
+# Hosts: defaults are the production hosts; a trailing slash is dropped.
+_NANO_HOST_NOTE=""
+for _PAIR in \
+  "BINTU_API_URL=https://bintu.nanostream.cloud" \
+  "CTS_API_URL=https://token.nanostream.cloud" \
+  "BINTU_INGEST_URL=rtmp://bintu-stream.nanocosmos.de:1935/live" \
+  "BINTU_PLAY_URL=rtmp://bintu-play.nanocosmos.de/play" \
+  "BINTU_SPLAY_URL=rtmp://bintu-splay.nanocosmos.de/splayrtmp"; do
+  _V="${_PAIR%%=*}"; _D="${_PAIR#*=}"
+  eval "_P=\"\${${_V}:-${_D}}\""
+  _P="${_P%/}"
+  eval "${_V}=\"\${_P}\""
+  export "${_V?}"
+  [ "${_P}" != "${_D}" ] && _NANO_HOST_NOTE="${_NANO_HOST_NOTE} ${_V}=${_P}"
+done
+if [ -n "${_NANO_HOST_NOTE}" ] && [ -z "${NANO_HOSTS_NOTED:-}" ]; then
+  echo "note: not the default hosts:${_NANO_HOST_NOTE}" >&2
+fi
+export NANO_HOSTS_NOTED=1
+unset _NANO_HOST_VARS _NANO_HOST_NOTE _PAIR _V _D _P
 
 # Guarantee the values are exported even when they came from the parent shell
 if [ -n "${BINTU_API_KEY:-}" ]; then

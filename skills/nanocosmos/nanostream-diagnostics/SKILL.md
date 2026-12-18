@@ -3,10 +3,10 @@ name: "nanostream-diagnostics"
 description: "Self-serve troubleshooting for nanoStream live streams with your own organisation API key: check whether a stream is really live, measure keyframe/GOP timing, resolve stream architecture (ABR groups, daisy chains, push targets), validate playback tokens, diagnose ingest, playback, quality, latency, and player issues, check custom domains, and make read-only access links for your organisations"
 license: (c) nanocosmos
 metadata:
-  version: 2.34.1
+  version: 2.35.0
   author: nanocosmos
   category: streaming-support
-  updated: 2026-12-17
+  updated: 2026-12-18
 ---
 
 # nanoStream Support & Diagnostics
@@ -27,6 +27,8 @@ Scripts need `BINTU_API_KEY` — your organisation's bintu API key (Dashboard �
 **Best practice for API access outside this shell:** the raw API key never expires and grants full org control — anywhere a credential is handed to something else (a service, CI job, dashboard, status page, or another person), mint an expiring, audience-scoped **access token** with `scripts/create_access_token.sh` instead and use that (`x-bintu-token` header on the bintu API, `x-access-token` on the metrics API). Details and user-scoping: `references/nanostream-token-generation.md`.
 
 **One credential story across skills:** bintu and the metrics API share one user database and one token service, so a single access token (aud `bintu,metrics`) drives everything. Set it as `NANO_API_TOKEN` and the read scripts here use it in place of `BINTU_API_KEY`, and the analytics skill's scripts use it in place of the dashboard login. Minting new tokens still needs the real `BINTU_API_KEY` — or no key at all with `create_access_token.sh --from-login`, which uses your `NANOSTREAM_EMAIL`/`NANOSTREAM_PASSWORD` dashboard login (the same login the analytics skill uses).
+**Other hosts.** The scripts default to the standard nanoStream Cloud hosts. An account on other hosts (white-label domains, a dedicated setup, or hosts nanocosmos gave you) sets them in the same `.env` or in the environment, and every script follows: `BINTU_API_URL` (bintu API), `CTS_API_URL` (Cloud Token Service), `BINTU_INGEST_URL` (RTMP ingest base URL), `BINTU_PLAY_URL` and `BINTU_SPLAY_URL` (RTMP playback, plain and secure); the defaults are listed in `scripts/.env.example`. A value in the environment wins over the file, and a non-default host is named once on stderr (`note: not the default hosts: …`), because the credential is sent there. When a stream or URL in the conversation comes from another host, use that host for every step of the task.
+
 
 API keys are secrets: never paste them into responses, tickets, web pages, or client-side code. Your key grants access to your own organisation's streams only.
 

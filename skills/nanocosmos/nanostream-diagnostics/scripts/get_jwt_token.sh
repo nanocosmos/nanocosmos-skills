@@ -66,7 +66,7 @@ if [ -z "$EXP" ]; then
   fi
 fi
 
-JWT_TOKEN=$(curl --silent --location "https://token.nanostream.cloud/api/v1/splay" \
+JWT_TOKEN=$(curl --silent --location "${CTS_API_URL}/api/v1/splay" \
 --header 'content-type: application/json' \
 --header "x-bintu-apikey: ${BINTU_API_KEY}" \
 --data "{\"orgawide\": true, \"exp\": ${EXP}}")
