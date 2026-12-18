@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Viewer page: a calm, professional webinar room. The live video (talk or slides) is the hero; Q&A,
+   polls and the agenda sit beside it in tabs. One accent color for live, actions and the call to action. */
+.logo{display:block;max-height:48px;max-width:200px;object-fit:contain;margin:0 0 10px}
+:root{--bg:#f4f6f9;--card:#ffffff;--line:#e1e6ee;--ink:#141a24;--mute:#5e6b7d;--accent:{{ACCENT}};--live:#d7263d;--ok:#1f8a5b;--stage:#0f1420;--soft:color-mix(in srgb,var(--accent) 10%,#fff)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+header{padding:22px max(4vw,16px) 8px;max-width:1360px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;justify-content:space-between}
+h1{font:800 clamp(26px,3.6vw,40px)/1.1 Inter,system-ui,sans-serif;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.sub{color:var(--mute);margin:6px 0 0}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:99px;font:600 14px Inter,sans-serif;background:#e7ebf1;color:var(--mute)}
+.badge i{width:9px;height:9px;border-radius:50%;background:currentColor}
+.badge.live{background:var(--live);color:#fff}.badge.live i{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.3}}
+main{max-width:1360px;margin:0 auto;padding:14px max(4vw,16px) 32px;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,390px);gap:20px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+/* Phone held sideways: the video as big as the screen allows, in the picture's own shape. */
+@media (orientation:landscape) and (max-height:520px){
+  header{display:none}
+  main{grid-template-columns:minmax(0,1fr);padding:0 0 16px;gap:14px}
+  .stage{border-radius:0;box-shadow:none;width:min(100%,calc(100dvh * var(--ar,1.7778)))}
+  .side{margin:0 calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left))}
+}
+.stage{background:var(--stage);border-radius:16px;overflow:hidden;box-shadow:0 18px 40px -26px rgba(15,20,32,.6)}
+.video{position:relative;aspect-ratio:var(--ar,1.7778);background:var(--stage)}
+.stage{justify-self:center;width:min(100%,calc(80vh * var(--ar,1.7778)));width:min(100%,calc(80dvh * var(--ar,1.7778)))}
+/* Layers inside the video box. The nanoPlayer puts its video at z-index:1; #playerDiv keeps that inside
+   its own layer (0), and every overlay sits above it: recording 1, captions 5, banner 6, waiting screen 7. */
+#playerDiv{position:absolute;inset:0;z-index:0;isolation:isolate}
+#playerDiv video,#playerDiv canvas{width:100%;height:100%;object-fit:contain;display:block}
+.wait{position:absolute;z-index:7;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#e9eef6;background:radial-gradient(circle at 50% 35%,#24304a,var(--stage) 72%)}
+.wait svg{width:min(140px,28vw);height:auto;margin:0 auto 14px;display:block}
+.wait h2{font:700 clamp(20px,2.8vw,28px)/1.2 Inter,sans-serif;letter-spacing:-.01em;margin:0 0 6px}
+.wait p{margin:0;color:#a9b4c6;font-size:15px}
+.waves path{animation:wave 2.4s ease-in-out infinite;opacity:0}
+.waves path:nth-child(2){animation-delay:.6s}
+@keyframes wave{0%{opacity:0}40%{opacity:.9}100%{opacity:0}}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;color:#a9b4c6;font-size:14px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:10px 18px;border-radius:10px;border:0;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sound{background:var(--accent);color:#fff}
+.ghost{background:#1e2738;color:#e9eef6}
+/* Call to action: one clear button under the video. */
+.cta{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:14px 16px;background:#161e2e;border-top:1px solid #222c40;color:#e9eef6}
+.cta p{margin:0;font-size:15px}
+.cta a{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:10px 20px;border-radius:10px;background:var(--accent);color:#fff;font:700 16px Inter,sans-serif;text-decoration:none;animation:pop .5s ease-out}
+.cta a::after{content:"↗";font-weight:600}
+@keyframes pop{0%{transform:scale(.92);opacity:0}100%{transform:none;opacity:1}}
+/* Side: three tabs (Q&A, Poll, Agenda). */
+.side{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:grid;align-content:start}
+.tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--line);background:#fafbfd}
+.tabs button{flex:1;min-height:42px;padding:8px 10px;border-radius:9px;background:transparent;color:var(--mute);font:600 14px Inter,sans-serif;position:relative}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(15,20,32,.12)}
+.tabs button .dot{position:absolute;top:8px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--live)}
+.pane{padding:16px 18px;display:grid;gap:12px}
+.idle{color:var(--mute);font-size:15px;margin:0}
+.ptitle{font:700 18px/1.3 Inter,sans-serif;margin:0}
+.kind{font-size:13px;color:var(--mute)}
+.choices{display:grid;gap:8px}
+.choice{position:relative;text-align:left;width:100%;background:#f3f5f9;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:500 15px Inter,sans-serif;overflow:hidden;cursor:pointer}
+.choice:disabled{cursor:default}
+.choice .fill{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--accent) 22%,#fff);transition:width .4s}
+.choice span{position:relative;display:flex;justify-content:space-between;gap:10px}
+.choice.mine{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.choice.right{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok) inset}
+.choice.right .fill{background:#cde9da}
+.stars{display:flex;gap:6px}
+.star{width:48px;height:48px;border-radius:10px;border:1px solid var(--line);background:#f3f5f9;cursor:pointer;display:grid;place-items:center;padding:0}
+.star svg{width:26px;height:26px}
+.star.on{background:var(--soft);border-color:var(--accent)}
+.note{font-size:14px;color:var(--mute);margin:0}
+.points{margin:0;padding-left:20px;display:grid;gap:4px}
+/* Q&A: ask, then the questions everyone sees, most voted first. */
+.ask{display:grid;gap:8px}
+.ask input,.ask textarea{font:16px Inter,sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#fbfcfe;color:var(--ink);width:100%}
+.ask textarea{min-height:70px;resize:vertical}
+.ask .row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.ask button{background:var(--ink);color:#fff}
+.qlist{display:grid;gap:8px;list-style:none;margin:0;padding:0}
+.qi{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.qi.featured{border-color:var(--accent);background:var(--soft)}
+.qi.answered{opacity:.62}
+.qi.pending{border-style:dashed}
+.qi p{margin:0;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.qi small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+.qi small b{font-weight:600;color:var(--accent)}
+.up{display:grid;justify-items:center;gap:0;min-width:48px;min-height:52px;padding:4px 6px;border-radius:10px;border:1px solid var(--line);background:#f3f5f9;color:var(--mute);font:700 14px/1.1 Inter,sans-serif;font-variant-numeric:tabular-nums}
+.up::before{content:"▲";font-size:13px}
+.up[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.up:disabled{cursor:default}
+.qhead{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin:4px 0 0}
+.qhead h3{font:700 15px Inter,sans-serif;margin:0}
+.qhead small{color:var(--mute);font-size:13px}
+/* Agenda and speakers. */
+.agenda{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.agenda li{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;padding:10px 8px;border-radius:10px}
+.agenda li.now{background:var(--soft);box-shadow:inset 3px 0 0 var(--accent)}
+.agenda time{font:600 14px Inter,sans-serif;color:var(--mute);font-variant-numeric:tabular-nums}
+.agenda b{display:block;font-weight:600}
+.agenda small{color:var(--mute);font-size:13px}
+.agenda .nowtag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:var(--live);color:#fff;font:700 11px Inter,sans-serif;vertical-align:2px;text-transform:uppercase;letter-spacing:.04em}
+.speakers{display:grid;gap:10px;list-style:none;margin:0;padding:0}
+.speakers li{display:flex;gap:12px;align-items:center}
+.ava{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--accent);font:700 15px Inter,sans-serif}
+.speakers b{display:block;font-weight:600;line-height:1.3}
+.speakers small{color:var(--mute);font-size:13px}
+.sec{font:700 13px Inter,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin:6px 0 0}
+/* A viewer's question, shown by the host: a slim strip at the top of the video, at most two lines. */
+.banner{position:absolute;z-index:6;left:10px;right:10px;top:10px;background:rgba(15,20,32,.86);color:#e9eef6;border-left:3px solid var(--accent);border-radius:8px;padding:6px 10px;font-size:14px;line-height:1.35;backdrop-filter:blur(4px);pointer-events:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.banner[hidden]{display:none}
+.banner b{font-size:12px;color:color-mix(in srgb,var(--accent) 55%,#fff);font-weight:600;margin-right:6px}
+@media (max-width:700px),(orientation:landscape) and (max-height:520px){
+  .banner{left:6px;right:6px;top:6px;padding:4px 8px;font-size:12.5px;border-radius:6px}
+  .banner b{font-size:11px}
+}
+/* Page order: past webinars on top while nothing is live; once live they move below it. */
+.wrap{display:flex;flex-direction:column}
+.past{order:1}.wrap>main{order:2;width:100%}
+body.is-live .past{order:3}
+.past{width:100%;max-width:1360px;margin:0 auto;padding:6px max(4vw,16px) 4px}
+body.is-live .past{padding-bottom:32px}
+.pasthead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 10px}
+.past h2{font:700 20px/1.2 Inter,sans-serif;margin:0}
+.pasthead p{margin:0;color:var(--mute);font-size:14px}
+.vods{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity}
+.vcard{flex:0 0 min(310px,84vw);display:flex;gap:12px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px 8px 8px;min-height:0;color:var(--ink);font:500 14px Inter,sans-serif;scroll-snap-align:start;transition:border-color .2s}
+.vcard:hover{border-color:#c5cedb}
+.vcard.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.thumb{position:relative;flex:none;width:112px;aspect-ratio:16/9;border-radius:9px;overflow:hidden;background:var(--stage)}
+.thumb video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.thumb svg{position:absolute;left:50%;top:50%;width:34px;height:34px;transform:translate(-50%,-50%);filter:drop-shadow(0 2px 6px rgba(0,0,0,.4))}
+.vcard.on .thumb svg{display:none}
+.vmeta{display:grid;gap:1px}
+.vmeta b{font-weight:600;line-height:1.3}
+.vmeta small{color:var(--mute);font-size:13px}
+.vmeta .chn{color:var(--accent)}
+.vcard.on .chn::before{content:{{NOW_PLAYING_CSS}}}
+#vodVideo{position:absolute;z-index:1;inset:0;width:100%;height:100%;background:#000;object-fit:contain;display:block}
+.stage.vodmode .banner{display:none!important}
+.vodchap{border-top:1px solid #222c40;padding:12px 14px 14px;display:grid;gap:8px}
+.vodchap h3{margin:0;color:#a9b4c6;font:600 13px Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.vodchap ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.vodchap button{background:#1e2738;color:#e9eef6;min-height:40px;padding:8px 14px;border-radius:99px;font:500 14px Inter,sans-serif;display:flex;gap:8px;align-items:center}
+.vodchap button b{color:color-mix(in srgb,var(--accent) 55%,#fff);font-variant-numeric:tabular-nums;font-weight:600}
+.vodchap button.cur{background:var(--accent);color:#fff}.vodchap button.cur b{color:#fff}
+#btnBack.sound{animation:pulse 1.6s 3}
+/* Live captions: text over the bottom of the video, language picker under it. */
+.cc{position:absolute;z-index:5;left:50%;bottom:52px;transform:translateX(-50%);width:max-content;max-width:min(92%,860px);text-align:center;color:#fff;background:rgba(0,0,0,.74);padding:6px 14px;border-radius:8px;font:500 clamp(15px,2.2vw,22px)/1.4 Inter,sans-serif;pointer-events:none;white-space:pre-line}
+.cc:empty{display:none}
+.stage.vodmode .cc{display:none}
+.ccbar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:0 14px 12px;color:#a9b4c6;font-size:14px}
+.ccbar>span{font-weight:600;margin-right:2px}
+.ccbar [role=group]{display:flex;flex-wrap:wrap;gap:6px}
+.ccbar button{min-height:36px;padding:6px 12px;font:500 14px Inter,sans-serif;background:#1e2738;color:#e9eef6;border-radius:99px}
+.ccbar button[aria-pressed=true]{background:var(--accent);color:#fff}
+.ccbar small{color:#7d8aa0;font-size:13px}
+.video:fullscreen{aspect-ratio:auto}
+.stage:has(.video:fullscreen){width:100%}
+.video:fullscreen .cc,.cc.fs{font-size:clamp(20px,2.6vw,34px);bottom:max(64px,8%)}
+.cc.fs,.banner.fs{z-index:2147483000}
+.banner.fs{font-size:clamp(14px,1.6vw,20px)}
+@media (max-width:700px){.cc{bottom:46px;font-size:15px;padding:4px 10px}}
+/* Under the video only while a recording plays (its name and "back to live"); the player has its own controls. */
+.stage:not(.vodmode) .bar{display:none}
+#status{display:none}
+.stage:not(.vodmode) .ccbar{padding-top:12px}
+/* Next webinar: date, countdown, calendar and share, on the waiting screen. */
+.next{display:grid;gap:4px;justify-items:center;margin:0 0 10px}
+.next .lbl{font:600 13px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:color-mix(in srgb,var(--accent) 50%,#fff)}
+.next strong{font:700 clamp(22px,3.2vw,32px)/1.15 Inter,sans-serif;letter-spacing:-.01em;color:#fff}
+.next .rel{color:#d5dcea;font-size:16px}
+.next .tz{color:#bcb3a8;font-size:14px}
+.next .btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+.wait.hasnext #waitTitle{display:none}
+.wait.hasnext p#waitText{font-size:14px;color:#8794aa}
+.wait{overflow:auto}
+@media(max-width:600px){.wait.hasnext svg,.wait.hasnext #waitText{display:none}.next .btns button{min-height:40px;padding:8px 14px}}
+footer{max-width:1360px;margin:0 auto;padding:0 max(4vw,16px) 28px;color:var(--mute);font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    {{LOGO_HTML}}
+    <h1 id="title">{{TITLE}}</h1>
+    <p class="sub">{{TAGLINE}}</p>
+  </div>
+  <span class="badge" id="badge"><i></i><span id="badgeText">{{t.startingSoon}}</span></span>
+</header>
+
+<div class="wrap">
+<section class="past" id="past" aria-labelledby="pastTitle" hidden>
+  <div class="pasthead">
+    <h2 id="pastTitle">{{t.pastTitle}}</h2>
+    <p>{{t.pastHint}}</p>
+  </div>
+  <div class="vods" id="vods"></div>
+</section>
+<main>
+  <section class="stage" id="stage">
+    <div class="video">
+      <div id="playerDiv"></div>
+      <video id="vodVideo" controls playsinline preload="metadata" hidden></video>
+      <div class="cc" id="cc" aria-live="off"></div>
+      <div class="banner" id="banner" hidden><b>{{t.viewerQuestion}}</b><span id="bannerText"></span></div>
+      <div class="wait" id="wait">
+        <div>
+          <svg viewBox="0 0 160 120" aria-hidden="true">
+            <rect x="22" y="22" width="116" height="72" rx="8" fill="#1e2738" stroke="#3a4762" stroke-width="3"/>
+            <rect x="34" y="36" width="56" height="7" rx="3.5" fill="{{ACCENT}}"/>
+            <rect x="34" y="51" width="80" height="5" rx="2.5" fill="#3a4762"/>
+            <rect x="34" y="62" width="68" height="5" rx="2.5" fill="#3a4762"/>
+            <rect x="34" y="73" width="44" height="5" rx="2.5" fill="#3a4762"/>
+            <path d="M72 94h16l4 14H68z" fill="#3a4762"/>
+            <rect x="56" y="106" width="48" height="5" rx="2.5" fill="#3a4762"/>
+            <g class="waves" fill="none" stroke="{{ACCENT}}" stroke-width="3" stroke-linecap="round">
+              <path d="M128 16a16 16 0 0 1 16 16"/><path d="M128 6a26 26 0 0 1 26 26"/>
+            </g>
+            <circle cx="128" cy="32" r="5" fill="{{ACCENT}}"/>
+          </svg>
+          <div class="next" id="next" hidden>
+            <span class="lbl">{{t.nextClass}}</span>
+            <strong id="nextWhen"></strong>
+            <span class="tz" id="nextTz" hidden></span>
+            <span class="rel" id="nextRel"></span>
+            <span class="btns"><button type="button" class="sound" id="btnCal">{{t.addToCalendar}}</button><button type="button" class="ghost" id="btnShare">{{t.share}}</button></span>
+          </div>
+          <h2 id="waitTitle">{{t.waitTitle}}</h2>
+          <p id="waitText">{{t.waitText}}</p>
+        </div>
+      </div>
+    </div>
+    <div class="cta" id="cta" hidden>
+      <p id="ctaNote"></p>
+      <a id="ctaLink" href="#" target="_blank" rel="noopener"></a>
+    </div>
+    <div class="bar">
+      <span id="status">{{t.statusWaitingStream}}</span>
+      <span id="vodInfo" hidden></span>
+      <span>
+        <button class="ghost" id="btnBack" hidden>{{t.closeRecording}}</button>
+      </span>
+    </div>
+    <div class="ccbar" id="ccBar" hidden>
+      <span id="ccLabel">{{t.captions}}</span>
+      <div role="group" aria-labelledby="ccLabel" id="ccPick"></div>
+      <small id="ccNote" aria-live="polite"></small>
+    </div>
+    <div class="vodchap" id="vodChap" hidden>
+      <h3>{{t.jumpTo}}</h3>
+      <ol id="vodChapList"></ol>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="tabs" role="tablist" aria-label="{{t.sideLabel}}">
+      <button type="button" role="tab" id="tab-qa" aria-controls="pane-qa" aria-selected="true">{{t.tabQa}}</button>
+      <button type="button" role="tab" id="tab-poll" aria-controls="pane-poll" aria-selected="false">{{t.tabPoll}}<span class="dot" id="pollDot" hidden></span></button>
+      <button type="button" role="tab" id="tab-agenda" aria-controls="pane-agenda" aria-selected="false" hidden>{{t.tabAgenda}}</button>
+    </div>
+    <section class="pane" id="pane-qa" role="tabpanel" aria-labelledby="tab-qa">
+      <form class="ask" id="askForm">
+        <textarea id="askText" maxlength="280" placeholder="{{t.askPlaceholder}}" aria-label="{{t.askTitle}}" required></textarea>
+        <div class="row">
+          <input id="askName" maxlength="40" placeholder="{{t.askName}}" autocomplete="name" style="flex:1 1 160px">
+          <button type="submit" id="askBtn">{{t.askSend}}</button>
+        </div>
+        <p class="note" id="askNote" aria-live="polite"></p>
+      </form>
+      <div class="qhead"><h3>{{t.questionsTitle}}</h3><small id="qSort">{{t.mostVoted}}</small></div>
+      <ul class="qlist" id="qlist"></ul>
+    </section>
+    <section class="pane" id="pane-poll" role="tabpanel" aria-labelledby="tab-poll" hidden>
+      <div id="panel" style="display:grid;gap:12px"><p class="idle">{{t.panelBefore}}</p></div>
+    </section>
+    <section class="pane" id="pane-agenda" role="tabpanel" aria-labelledby="tab-agenda" hidden>
+      <h3 class="sec" id="agendaHead">{{t.agendaTitle}}</h3>
+      <ol class="agenda" id="agendaList"></ol>
+      <h3 class="sec" id="speakersHead">{{t.speakersTitle}}</h3>
+      <ul class="speakers" id="speakerList"></ul>
+    </section>
+  </aside>
+</main>
+</div>
+<footer>{{t.footer}}</footer>
+
+<script src="https://demo.nanocosmos.de/nanoplayer/api/release/nanoplayer.5.min.js"></script>
+<script src="https://nmessenger.nanostream.cloud/client/nmessenger.js"></script>
+<script>
+{
+/* ---------- Settings you can change ---------- */
+const CONFIG = {
+  title: {{TITLE_JS}},
+  env: "{{ENV}}",   // "staging" or "production"; ?env= in the address overrides it
+  streamName: "{{STREAM_NAME}}", // the webinar stream; ?stream= overrides it
+  api: "{{API_BASE}}",  // interaction server; "" = the site this page is served from
+  bintuApi: "{{BINTU_API}}", // nanocosmos API of the account that made the stream ("" = the env default)
+  /* Live captions: the spoken language and the caption languages viewers can pick.
+     Each language is a caption channel STREAM-source-target, set up on the stream in nanocosmos. */
+  captions: {{CAPTIONS_JSON}}
+};
+/* --------------------------------------------- */
+
+const ENVS = {
+  production: { api: "https://bintu.nanocosmos.de" },
+  staging:    { api: "https://bintu-staging.nanostream.cloud" }
+};
+const qs = new URLSearchParams(location.search);
+const envName = ENVS[qs.get("env")] ? qs.get("env") : (ENVS[CONFIG.env] ? CONFIG.env : "production");
+const ENV = Object.assign({}, ENVS[envName], CONFIG.bintuApi && !qs.get("env") ? { api: CONFIG.bintuApi } : {});
+/* Page text in the webinar language (filled in by build_site.py). */
+const L = {{L_JSON}};
+/* This template's settings for the shared parts (template.json, "page"). */
+const PAGE = {{PAGE_JSON}};
+/* What this page adds to the shared parts: Q&A and polls refresh when the video starts; no old poll while waiting. */
+const HOOKS = { onPlay: () => pollState(), onWaiting: () => { renderItem(null); ixv.lastKey = ""; } };
+function apiGet(path) { return fetch(API + path + "?room=" + encodeURIComponent(room)); }
+const fmt = (t, o) => String(t).replace(/\{(\w+)\}/g, (m, k) => (o && k in o ? o[k] : m));
+const plural = (forms, n) => { let r = "other"; try { r = new Intl.PluralRules(L.locale).select(n); } catch (e) {} return fmt(forms[r] || forms.other, { n }); };
+function playerSource(name) {
+  if (envName === "production") {
+    return { defaults: { service: "bintu" }, general: { serverDomain: "bintu-play.nanocosmos.de" },
+             entries: [{ h5live: { rtmp: { streamname: name }, security: {} } }] };
+  }
+  return { group: { id: name, apiurl: ENV.api, security: {} } };
+}
+const $ = (id) => document.getElementById(id);
+const streamName = (qs.get("stream") || CONFIG.streamName).trim();
+const title = (qs.get("title") || CONFIG.title).trim();
+const st = { player: null, polling: null, playing: false, muted: true, vod: null, waitShown: true, hasVods: false };
+const nx = { at: null, note: "", mins: 60, loaded: false };   // next webinar, from /api/info
+
+$("title").textContent = title;
+document.title = title;
+
+/* ----- Side tabs ----- */
+const TABS = ["qa", "poll", "agenda"];
+let curTab = "qa";
+function showTab(t) {
+  curTab = t;
+  TABS.forEach((k) => { $("tab-" + k).setAttribute("aria-selected", String(k === t)); $("pane-" + k).hidden = k !== t; });
+  if (t === "poll") $("pollDot").hidden = true;
+}
+TABS.forEach((k) => $("tab-" + k).addEventListener("click", () => showTab(k)));
+
+/* ----- State helpers ----- */
+function setBadge(text, live) {
+  $("badgeText").textContent = text;
+  $("badge").className = "badge" + (live ? " live" : "");
+}
+function setWait(show, head, text) {
+  st.waitShown = show;
+  $("wait").style.display = show && !st.vod ? "" : "none";
+  if (head) $("waitTitle").textContent = head;
+  if (text) $("waitText").textContent = text;
+}
+function status(t) { $("status").textContent = t; }
+function idleText() { return st.hasVods ? L.waitTextVods : L.waitText; }
+
+if (!/^[A-Za-z0-9]{5}-[A-Za-z0-9]{5}$/.test(streamName)) {
+  setWait(true, L.missingStreamTitle, L.missingStreamText);
+  status(L.statusNoStream);
+} else if (typeof NanoPlayer === "undefined") {
+  setWait(true, L.playerMissingTitle, L.playerMissingText);
+  status(L.statusPlayerMissing);
+} else {
+  pollLive();
+}
+
+/*@part viewer-player*/
+/*@part viewer-captions*/
+/*@part viewer-recordings*/
+/* ===================== Live interaction ===================== */
+const API = (qs.get("api") || CONFIG.api || "").replace(/\/$/, "");
+const room = streamName;
+let voter = "";
+try { voter = localStorage.getItem("wb-voter") || ""; } catch (e) {}
+if (!voter) { voter = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)).replace(/-/g, "").slice(0, 24); try { localStorage.setItem("wb-voter", voter); } catch (e) {} }
+const ixv = { lastKey: "", lastQa: "", lastAgenda: "", lastCta: "", mine: {}, up: {}, asked: [], failures: 0, liveId: null };
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "") || d; } catch (e) { return d; } };
+ixv.mine = load("wb-mine", {}); ixv.up = load("wb-up", {}); ixv.asked = load("wb-asked", []);
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+function mk(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z" fill="currentColor"/></svg>';
+
+async function vote(item, option) {
+  ixv.mine[item.id] = option; save("wb-mine", ixv.mine);
+  renderItem(item);
+  try {
+    const r = await fetch(API + "/api/vote", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ room, item: item.id, voter, option }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.counts) { item.counts = j.counts; item.total = Object.values(j.counts).reduce((a, b) => a + b, 0); renderItem(item); }
+    else if (!r.ok) { const n = $("panel").querySelector(".note"); if (n) n.textContent = L.voteFailed; }
+  } catch (e) {}
+}
+
+function renderItem(item) {
+  const panel = $("panel");
+  panel.textContent = "";
+  if (!item) { panel.appendChild(mk("p", "idle", st.polling && !st.playing ? L.panelBefore : L.idle)); return; }
+  const mine = ixv.mine[item.id];
+  const voted = mine !== undefined;
+  const open = item.state === "live";
+  const total = item.total || 0;
+  panel.appendChild(mk("span", "kind", { poll: L.kindPoll, quiz: L.kindQuiz, rating: L.kindRating, card: L.kindCard }[item.type]));
+  panel.appendChild(mk("h3", "ptitle", item.title));
+  if (item.type === "poll" || item.type === "quiz") {
+    const showResults = voted || !open;
+    const list = mk("div", "choices");
+    item.options.forEach((o, i) => {
+      const n = (item.counts && item.counts[i]) || 0, pct = total ? Math.round((n / total) * 100) : 0;
+      const b = mk("button", "choice" + (mine === i ? " mine" : "") + (item.type === "quiz" && item.correct === i ? " right" : ""));
+      b.type = "button";
+      b.disabled = !open || (item.type === "quiz" && voted);
+      const fill = mk("i", "fill"); fill.style.width = (showResults ? pct : 0) + "%";
+      const label = mk("span"); label.append(mk("em", "", o), mk("strong", "", showResults ? pct + "%" : ""));
+      label.firstChild.style.fontStyle = "normal";
+      b.append(fill, label);
+      b.addEventListener("click", () => vote(item, i));
+      list.appendChild(b);
+    });
+    panel.appendChild(list);
+    let note = "";
+    if (item.type === "quiz" && item.correct !== undefined) note = voted ? (mine === item.correct ? L.quizRight : L.quizWrong) : L.quizRevealed;
+    else if (item.type === "quiz" && voted) note = L.quizLocked;
+    else if (!open) note = fmt(L.votingClosed, { votes: plural(L.votes, total) });
+    else if (voted) note = fmt(L.thanksVoting, { votes: plural(L.votes, total) });
+    else note = L.tapToVote;
+    panel.appendChild(mk("p", "note", note));
+  } else if (item.type === "rating") {
+    const row = mk("div", "stars");
+    for (let i = 0; i < 5; i++) {
+      const b = mk("button", "star" + (voted && i <= mine ? " on" : ""));
+      b.type = "button"; b.innerHTML = STAR; b.style.color = voted && i <= mine ? "var(--accent)" : "#b9c3d2";
+      b.setAttribute("aria-label", plural(L.stars, i + 1));
+      b.disabled = !open;
+      b.addEventListener("click", () => vote(item, i));
+      row.appendChild(b);
+    }
+    panel.appendChild(row);
+    let sum = 0; for (let i = 0; i < 5; i++) sum += (i + 1) * ((item.counts && item.counts[i]) || 0);
+    const avg = total ? (sum / total).toFixed(1) : null;
+    panel.appendChild(mk("p", "note", (voted || !open) && avg ? fmt(L.ratingAvg, { avg: Number(avg).toLocaleString(L.locale), votes: plural(L.votes, total) }) : open ? L.tapStars : L.ratingClosed));
+  } else if (item.type === "card") {
+    const lines = (item.body || "").split("\n").map((x) => x.trim()).filter(Boolean);
+    if (lines.length > 1) { const ul = mk("ul", "points"); lines.forEach((l) => ul.appendChild(mk("li", "", l))); panel.appendChild(ul); }
+    else if (lines.length) panel.appendChild(mk("p", "", lines[0]));
+  }
+}
+
+/* ----- Q&A ----- */
+function renderQa(qa, moderate) {
+  const list = $("qlist");
+  list.textContent = "";
+  const ids = new Set(qa.map((q) => q.id));
+  /* My own questions that wait for the host's OK (only I see them); drop them once approved or after 3 hours. */
+  ixv.asked = ixv.asked.filter((a) => !ids.has(a.id) && Date.now() - a.at < 3 * 3600000);
+  save("wb-asked", ixv.asked);
+  if (moderate) ixv.asked.forEach((a) => {
+    const li = mk("li", "qi pending");
+    const up = mk("button", "up", "–"); up.type = "button"; up.disabled = true; up.setAttribute("aria-label", L.waitingApproval);
+    const body = mk("div"); body.append(mk("p", "", a.text), mk("small", "", L.waitingApproval));
+    li.append(up, body); list.appendChild(li);
+  });
+  const open = qa.filter((q) => q.state !== "answered"), done = qa.filter((q) => q.state === "answered");
+  open.concat(done).forEach((q) => {
+    const li = mk("li", "qi" + (q.state === "featured" ? " featured" : q.state === "answered" ? " answered" : ""));
+    const on = !!ixv.up[q.id];
+    const up = mk("button", "up", String(q.votes)); up.type = "button";
+    up.setAttribute("aria-pressed", String(on));
+    up.setAttribute("aria-label", fmt(on ? L.unvote : L.upvote, { n: q.votes }));
+    up.disabled = q.state === "answered";
+    up.addEventListener("click", () => upvote(q, !on));
+    const body = mk("div");
+    body.appendChild(mk("p", "", q.text));
+    const meta = mk("small");
+    if (q.state === "featured") { meta.appendChild(mk("b", "", L.onScreenNow)); meta.append(" · "); }
+    if (q.state === "answered") { meta.appendChild(mk("b", "", L.answered)); meta.append(" · "); }
+    meta.append(q.name || L.anonymous);
+    body.appendChild(meta);
+    li.append(up, body); list.appendChild(li);
+  });
+  if (!list.children.length) list.appendChild(mk("li", "idle", L.noQuestions));
+}
+async function upvote(q, on) {
+  if (on) ixv.up[q.id] = 1; else delete ixv.up[q.id];
+  save("wb-up", ixv.up);
+  q.votes = Math.max(0, q.votes + (on ? 1 : -1));
+  renderQa(ixv.qa || [], ixv.moderate);
+  try {
+    const r = await fetch(API + "/api/upvote", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ room, id: q.id, voter, on }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && typeof j.votes === "number") { q.votes = j.votes; renderQa(ixv.qa || [], ixv.moderate); }
+  } catch (e) {}
+}
+
+/* ----- Agenda and speakers ----- */
+function initials(n) { return n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toLocaleUpperCase(L.locale); }
+function renderAgenda(a) {
+  const items = (a && a.items) || [], speakers = (a && a.speakers) || [];
+  const now = st.playing ? a.now : null;
+  $("tab-agenda").hidden = !items.length && !speakers.length;
+  if ($("tab-agenda").hidden && curTab === "agenda") showTab("qa");
+  $("agendaHead").hidden = !items.length; $("speakersHead").hidden = !speakers.length;
+  const ol = $("agendaList"); ol.textContent = "";
+  items.forEach((x, i) => {
+    const li = mk("li", i === now ? "now" : "");
+    if (i === now) li.setAttribute("aria-current", "step");
+    const t = mk("time", "", x.time || "");
+    const d = mk("div");
+    const b = mk("b", "", x.title);
+    if (i === now) b.appendChild(mk("span", "nowtag", L.now));
+    d.appendChild(b);
+    if (x.speaker) d.appendChild(mk("small", "", x.speaker));
+    li.append(t, d); ol.appendChild(li);
+  });
+  const ul = $("speakerList"); ul.textContent = "";
+  speakers.forEach((s) => {
+    const li = mk("li");
+    const av = mk("span", "ava", initials(s.name)); av.setAttribute("aria-hidden", "true");
+    const d = mk("div"); d.appendChild(mk("b", "", s.name)); if (s.role) d.appendChild(mk("small", "", s.role));
+    li.append(av, d); ul.appendChild(li);
+  });
+}
+
+/* ----- Call to action ----- */
+function renderCta(c) {
+  $("cta").hidden = !c;
+  if (!c) return;
+  $("ctaNote").textContent = c.note || "";
+  $("ctaNote").hidden = !c.note;
+  $("ctaLink").textContent = c.label;
+  $("ctaLink").href = /^https:\/\//.test(c.url) ? c.url : "#";
+  $("ctaLink").dataset.id = c.id;
+}
+$("ctaLink").addEventListener("click", () => {
+  const id = $("ctaLink").dataset.id;
+  if (!id) return;
+  try { fetch(API + "/api/cta-click", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ room, item: id, voter }), keepalive: true }); } catch (e) {}
+});
+
+async function pollState() {
+  if (document.hidden) return;
+  try {
+    const r = await fetch(API + "/api/state?room=" + encodeURIComponent(room) + "&v=" + encodeURIComponent(voter));
+    if (!r.ok) throw new Error();
+    const d = await r.json();
+    ixv.failures = 0;
+    /* Between webinars nothing that belongs to the live session stays on screen (poll, question over the video). */
+    const between = !!st.polling && !st.playing;
+    if (between) { d.live = null; d.featured = null; }
+    const key = JSON.stringify([between, d.live && d.live.id, d.live && d.live.state, d.live && d.live.total, d.live && d.live.correct]);
+    if (key !== ixv.lastKey) {
+      ixv.lastKey = key; renderItem(d.live);
+      const id = d.live ? d.live.id : null;
+      if (id && id !== ixv.liveId) { if (curTab !== "poll") $("pollDot").hidden = false; if (ixv.liveId !== null || st.playing) showTab("poll"); }
+      ixv.liveId = id;
+    }
+    if (d.featured) { $("bannerText").textContent = (d.featured.name ? d.featured.name + ": " : "") + d.featured.text; $("banner").hidden = false; }
+    else $("banner").hidden = true;
+    ixv.qa = d.qa || []; ixv.moderate = !!d.moderate;
+    const qk = JSON.stringify([ixv.qa, ixv.asked.length]);
+    if (qk !== ixv.lastQa) { ixv.lastQa = qk; renderQa(ixv.qa, ixv.moderate); }
+    const ak = JSON.stringify([d.agenda, st.playing]);
+    if (ak !== ixv.lastAgenda) { ixv.lastAgenda = ak; renderAgenda(d.agenda || {}); }
+    const ck = JSON.stringify(d.cta);
+    if (ck !== ixv.lastCta) { ixv.lastCta = ck; renderCta(d.cta); }
+  } catch (e) {
+    if (++ixv.failures === 3) { $("panel").textContent = ""; $("panel").appendChild(mk("p", "idle", L.pollsDown)); ixv.lastKey = ""; }
+  }
+}
+/* While live: every 4 seconds. While waiting: once a minute, and stop after 15 minutes so a forgotten tab
+   costs nothing. Coming back to the tab starts the clock again. */
+ixv.waitSince = Date.now(); ixv.lastWaitPoll = 0;
+function pollTick() {
+  const waiting = !!st.polling;
+  if (!waiting) { ixv.waitSince = Date.now(); return pollState(); }
+  if (Date.now() - ixv.waitSince > 15 * 60000) return;
+  if (Date.now() - ixv.lastWaitPoll < 60000) return;
+  ixv.lastWaitPoll = Date.now(); pollState();
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) ixv.waitSince = Date.now(); });
+if (/^[A-Za-z0-9_-]{3,40}$/.test(room)) { pollState(); setInterval(pollTick, 4000); }
+
+$("askForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const text = $("askText").value.trim();
+  if (text.length < 3) { $("askNote").textContent = L.askMore; return; }
+  $("askBtn").disabled = true;
+  try {
+    const r = await fetch(API + "/api/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ room, voter, name: $("askName").value.trim(), text }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) {
+      $("askText").value = "";
+      $("askNote").textContent = j.pending ? L.askSentPending : L.askSent;
+      if (j.pending && j.id) { ixv.asked.push({ id: j.id, text, at: Date.now() }); save("wb-asked", ixv.asked); }
+      ixv.lastQa = ""; ixv.lastWaitPoll = 0; setTimeout(pollState, 1200);
+    }
+    else $("askNote").textContent = r.status === 429 ? (j.error || L.askFailed) : L.askFailed;
+  } catch (e) { $("askNote").textContent = L.askOffline; }
+  setTimeout(() => { $("askBtn").disabled = false; }, 1500);
+});
+
+/*@part viewer-next*/
+loadInfo();
+setInterval(loadInfo, 5 * 60000);
+setInterval(renderNext, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) loadInfo(); });
+
+loadRecordings();
+addEventListener("pagehide", () => { if (st.player) try { st.player.destroy(); } catch (e) {} });
+}
+</script>
+</body>
+</html>

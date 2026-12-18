@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{TITLE}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Wedding page: warm ivory paper, an elegant serif for names and headings, one accent color.
+   The live picture is the heart; the guestbook and the program sit beside it. */
+.logo{display:block;max-height:56px;max-width:200px;object-fit:contain;margin:0 auto 10px}
+:root{--bg:#fbf8f3;--card:#ffffff;--line:#ece3d8;--ink:#2b2320;--mute:#7c6f66;--accent:{{ACCENT}};--live:#c8324a;--stage:#1d1816;--soft:color-mix(in srgb,var(--accent) 9%,#fff)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif}
+.serif{font-family:"Cormorant Garamond",Georgia,serif}
+header{padding:26px max(4vw,16px) 6px;max-width:1360px;margin:0 auto;text-align:center;display:grid;gap:4px;justify-items:center}
+h1{font:700 clamp(34px,5vw,58px)/1.05 "Cormorant Garamond",Georgia,serif;margin:0;letter-spacing:.01em;text-wrap:balance}
+.sub{color:var(--mute);margin:2px 0 0;font-size:15px}
+.orn{color:var(--accent);font-size:18px;letter-spacing:.5em;margin:2px 0}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;font:600 13px Inter,sans-serif;background:#f1e9df;color:var(--mute);margin-top:6px}
+.badge i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.badge.live{background:var(--live);color:#fff}.badge.live i{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.3}}
+main{max-width:1360px;margin:0 auto;padding:16px max(4vw,16px) 32px;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,390px);gap:22px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+@media (orientation:landscape) and (max-height:520px){
+  header{display:none}
+  main{grid-template-columns:minmax(0,1fr);padding:0 0 16px;gap:14px}
+  .stage{border-radius:0;box-shadow:none;width:min(100%,calc(100dvh * var(--ar,1.7778)))}
+  .side{margin:0 calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left))}
+}
+.stage{background:var(--stage);border-radius:18px;overflow:hidden;box-shadow:0 22px 44px -28px rgba(60,35,20,.55)}
+.video{position:relative;aspect-ratio:var(--ar,1.7778);background:var(--stage)}
+.stage{justify-self:center;width:min(100%,calc(80vh * var(--ar,1.7778)));width:min(100%,calc(80dvh * var(--ar,1.7778)))}
+/* Layers: player 0 (its video at z-index 1 inside), recording 1, captions 5, greeting 6, waiting screen 7, hearts 8 (they float over everything, taps go through). */
+#playerDiv{position:absolute;inset:0;z-index:0;isolation:isolate}
+#playerDiv video,#playerDiv canvas{width:100%;height:100%;object-fit:contain;display:block}
+.wait{position:absolute;z-index:7;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#f6ede4;background:radial-gradient(circle at 50% 38%,#3b2b27,var(--stage) 72%)}
+.wait svg{width:min(120px,24vw);height:auto;margin:0 auto 12px;display:block}
+.wait h2{font:600 clamp(24px,3.4vw,34px)/1.15 "Cormorant Garamond",Georgia,serif;margin:0 0 6px}
+.wait p{margin:0;color:#cdbcb0;font-size:15px}
+.rings circle{animation:glow 3s ease-in-out infinite}
+.rings circle+circle{animation-delay:1.5s}
+@keyframes glow{50%{opacity:.55}}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;color:#cdbcb0;font-size:14px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:10px 18px;border-radius:999px;border:0;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sound{background:var(--accent);color:#fff}
+.ghost{background:#33292530;color:#f6ede4;background:#2f2724}
+/* Hearts and reactions: buttons under the video, floating emoji over it. */
+.react{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:12px 12px 14px;background:#231d1a;border-top:1px solid #3a302b}
+.react button{min-height:48px;min-width:56px;padding:6px 12px;border-radius:99px;background:#2f2724;color:#fff;font-size:24px;line-height:1;transition:transform .12s}
+.react button:active{transform:scale(1.18)}
+.react small{display:block;width:100%;text-align:center;color:#a8978b;font-size:12.5px}
+.floats{position:absolute;z-index:8;inset:0;overflow:hidden;pointer-events:none}
+.floats span{position:absolute;bottom:-40px;font-size:30px;animation:float 3.2s ease-out forwards;will-change:transform,opacity}
+@keyframes float{0%{transform:translate(0,0) scale(.7);opacity:0}12%{opacity:1}100%{transform:translate(var(--dx,0),-82vh) scale(1.15);opacity:0}}
+/* A greeting shown by the couple: a soft card at the top of the video. */
+.banner{position:absolute;z-index:6;left:12px;right:12px;top:12px;background:rgba(255,251,246,.93);color:var(--ink);border-radius:12px;padding:8px 14px;font-size:15px;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;border-left:4px solid var(--accent)}
+.banner b{font:700 17px "Cormorant Garamond",Georgia,serif;color:var(--accent);margin-right:6px}
+@media (max-width:700px),(orientation:landscape) and (max-height:520px){.banner{left:6px;right:6px;top:6px;padding:5px 10px;font-size:13px;-webkit-line-clamp:2;line-clamp:2}.banner b{font-size:15px}}
+/* Side: Guestbook and Program. */
+.side{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:grid;align-content:start}
+.tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--line);background:#fdfaf6}
+.tabs button{flex:1;min-height:42px;padding:8px 10px;border-radius:999px;background:transparent;color:var(--mute);font:600 14px Inter,sans-serif}
+.tabs button[aria-selected=true]{background:var(--soft);color:var(--accent)}
+.pane{padding:16px 18px;display:grid;gap:12px}
+.pane h3{font:600 22px/1.2 "Cormorant Garamond",Georgia,serif;margin:0}
+.idle{color:var(--mute);font-size:15px;margin:0}
+.write{display:grid;gap:8px}
+.write input,.write textarea{font:16px Inter,sans-serif;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#fffdfa;color:var(--ink);width:100%}
+.write textarea{min-height:90px;resize:vertical}
+.write button{background:var(--accent);color:#fff;justify-self:start}
+.note{font-size:14px;color:var(--mute);margin:0}
+.book{list-style:none;margin:0;padding:0;display:grid;gap:10px;max-height:min(70vh,720px);overflow:auto}
+.book li{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fffdfa}
+.book li.mine{border-color:color-mix(in srgb,var(--accent) 45%,#fff)}
+.book p{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+.book b{display:block;font:700 18px/1.2 "Cormorant Garamond",Georgia,serif;color:var(--accent);margin-top:6px}
+.book small{color:var(--mute);font-size:12.5px}
+.program{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.program li{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;padding:10px 8px;border-radius:12px}
+.program li.now{background:var(--soft);box-shadow:inset 3px 0 0 var(--accent)}
+.program time{font:600 14px Inter,sans-serif;color:var(--mute);font-variant-numeric:tabular-nums}
+.program b{display:block;font:600 19px/1.25 "Cormorant Garamond",Georgia,serif}
+.program small{color:var(--mute);font-size:13px}
+.program .nowtag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:var(--live);color:#fff;font:700 11px Inter,sans-serif;vertical-align:3px;text-transform:uppercase;letter-spacing:.04em}
+/* Recordings */
+.wrap{display:flex;flex-direction:column}
+.past{order:1}.wrap>main{order:2;width:100%}
+body.is-live .past{order:3}
+.past{width:100%;max-width:1360px;margin:0 auto;padding:6px max(4vw,16px) 4px}
+.pasthead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 10px}
+.past h2{font:600 24px/1.2 "Cormorant Garamond",Georgia,serif;margin:0}
+.pasthead p{margin:0;color:var(--mute);font-size:14px}
+.vods{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity}
+.vcard{flex:0 0 min(310px,84vw);display:flex;gap:12px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px 8px 8px;min-height:0;color:var(--ink);font:500 14px Inter,sans-serif;scroll-snap-align:start}
+.vcard.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.thumb{position:relative;flex:none;width:112px;aspect-ratio:16/9;border-radius:9px;overflow:hidden;background:var(--stage)}
+.thumb video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.thumb svg{position:absolute;left:50%;top:50%;width:34px;height:34px;transform:translate(-50%,-50%)}
+.vcard.on .thumb svg{display:none}
+.vmeta{display:grid;gap:1px}
+.vmeta b{font-weight:600;line-height:1.3}
+.vmeta small{color:var(--mute);font-size:13px}
+.vmeta .chn{color:var(--accent)}
+.vcard.on .chn::before{content:{{NOW_PLAYING_CSS}}}
+#vodVideo{position:absolute;z-index:1;inset:0;width:100%;height:100%;background:#000;object-fit:contain;display:block}
+.stage.vodmode .banner,.stage.vodmode .floats,.stage.vodmode .react{display:none!important}
+.vodchap{border-top:1px solid #3a302b;padding:12px 14px 14px;display:grid;gap:8px}
+.vodchap h3{margin:0;color:#cdbcb0;font:600 13px Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.vodchap ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.vodchap button{background:#2f2724;color:#f6ede4;min-height:40px;padding:8px 14px;font:500 14px Inter,sans-serif;display:flex;gap:8px;align-items:center}
+.vodchap button b{color:color-mix(in srgb,var(--accent) 50%,#fff);font-variant-numeric:tabular-nums;font-weight:600}
+.vodchap button.cur{background:var(--accent);color:#fff}.vodchap button.cur b{color:#fff}
+/* Captions */
+.cc{position:absolute;z-index:5;left:50%;bottom:52px;transform:translateX(-50%);width:max-content;max-width:min(92%,860px);text-align:center;color:#fff;background:rgba(0,0,0,.72);padding:6px 14px;border-radius:8px;font:500 clamp(15px,2.2vw,22px)/1.4 Inter,sans-serif;pointer-events:none;white-space:pre-line}
+.cc:empty{display:none}
+.stage.vodmode .cc{display:none}
+.ccbar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:0 14px 12px;color:#cdbcb0;font-size:14px}
+.ccbar>span{font-weight:600}
+.ccbar [role=group]{display:flex;flex-wrap:wrap;gap:6px}
+.ccbar button{min-height:36px;padding:6px 12px;font:500 14px Inter,sans-serif;background:#2f2724;color:#f6ede4}
+.ccbar button[aria-pressed=true]{background:var(--accent);color:#fff}
+.ccbar small{color:#a8978b;font-size:13px}
+.video:fullscreen{aspect-ratio:auto}
+.stage:has(.video:fullscreen){width:100%}
+.video:fullscreen .cc,.cc.fs{font-size:clamp(20px,2.6vw,34px);bottom:max(64px,8%)}
+.cc.fs,.banner.fs,.floats.fs{z-index:2147483000}
+@media (max-width:700px){.cc{bottom:46px;font-size:15px;padding:4px 10px}}
+.stage:not(.vodmode) .bar{display:none}
+#status{display:none}
+.stage:not(.vodmode) .ccbar{padding-top:12px}
+/* The big day: date, local time for guests abroad, countdown, calendar, share. */
+.next{display:grid;gap:4px;justify-items:center;margin:0 0 10px}
+.next .lbl{font:600 13px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:color-mix(in srgb,var(--accent) 45%,#fff)}
+.next strong{font:600 clamp(26px,3.8vw,40px)/1.1 "Cormorant Garamond",Georgia,serif;color:#fff}
+.next .rel{color:#f1e4d8;font-size:16px}
+.next .tz{color:#cdbcb0;font-size:14px}
+.next .btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+.wait.hasnext #waitTitle{display:none}
+.wait.hasnext p#waitText{font-size:14px;color:#a8978b}
+.wait{overflow:auto}
+@media(max-width:600px){.wait.hasnext svg,.wait.hasnext #waitText{display:none}body:not(.is-live) .stage:not(.vodmode) .video{aspect-ratio:auto;min-height:340px}.next .btns button{min-height:40px;padding:8px 14px}}
+/* The guest code, before anything else. */
+.gate{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;background:var(--bg)}
+.gate .card{width:min(440px,100%);text-align:center;display:grid;gap:12px;justify-items:center}
+.gate h1{font-size:clamp(38px,8vw,60px)}
+.gate p{margin:0;color:var(--mute)}
+.gate form{display:flex;gap:8px;width:100%;flex-wrap:wrap;justify-content:center}
+.gate input{flex:1 1 200px;font:600 20px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-align:center;padding:12px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.gate button{background:var(--accent);color:#fff;min-height:52px;padding:10px 26px}
+.gate .err{color:var(--live);font-size:14px;min-height:1.4em}
+footer{max-width:1360px;margin:0 auto;padding:0 max(4vw,16px) 28px;color:var(--mute);font-size:13px;text-align:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<section class="gate" id="gate" aria-labelledby="gateTitle">
+  <div class="card">
+    {{LOGO_HTML}}
+    <div class="orn" aria-hidden="true">♡ ♡ ♡</div>
+    <h1 id="gateTitle">{{TITLE}}</h1>
+    <p>{{TAGLINE}}</p>
+    <form id="gateForm" autocomplete="off">
+      <input id="gateCode" maxlength="24" placeholder="{{t.codePlaceholder}}" aria-label="{{t.codeLabel}}" autocapitalize="characters" spellcheck="false" required>
+      <button type="submit" id="gateBtn">{{t.codeEnter}}</button>
+    </form>
+    <p class="err" id="gateErr" aria-live="polite"></p>
+    <p style="font-size:14px">{{t.codeHint}}</p>
+  </div>
+</section>
+
+<header>
+  <div class="orn" aria-hidden="true">♡ ♡ ♡</div>
+  <h1 id="title">{{TITLE}}</h1>
+  <p class="sub">{{TAGLINE}}</p>
+  <span class="badge" id="badge"><i></i><span id="badgeText">{{t.startingSoon}}</span></span>
+</header>
+
+<div class="wrap">
+<section class="past" id="past" aria-labelledby="pastTitle" hidden>
+  <div class="pasthead">
+    <h2 id="pastTitle">{{t.pastTitle}}</h2>
+    <p>{{t.pastHint}}</p>
+  </div>
+  <div class="vods" id="vods"></div>
+</section>
+<main>
+  <section class="stage" id="stage">
+    <div class="video">
+      <div id="playerDiv"></div>
+      <video id="vodVideo" controls playsinline preload="metadata" hidden></video>
+      <div class="floats" id="floats" aria-hidden="true"></div>
+      <div class="cc" id="cc" aria-live="off"></div>
+      <div class="banner" id="banner" hidden><b id="bannerName"></b><span id="bannerText"></span></div>
+      <div class="wait" id="wait">
+        <div>
+          <svg class="rings" viewBox="0 0 120 80" aria-hidden="true">
+            <circle cx="46" cy="44" r="24" fill="none" stroke="#e9c98f" stroke-width="5"/>
+            <circle cx="74" cy="44" r="24" fill="none" stroke="{{ACCENT}}" stroke-width="5"/>
+            <path d="M74 12l4-6h-8z" fill="#f6ede4"/>
+          </svg>
+          <div class="next" id="next" hidden>
+            <span class="lbl">{{t.nextClass}}</span>
+            <strong id="nextWhen"></strong>
+            <span class="tz" id="nextTz" hidden></span>
+            <span class="rel" id="nextRel"></span>
+            <span class="btns"><button type="button" class="sound" id="btnCal">{{t.addToCalendar}}</button><button type="button" class="ghost" id="btnShare">{{t.share}}</button></span>
+          </div>
+          <h2 id="waitTitle">{{t.waitTitle}}</h2>
+          <p id="waitText">{{t.waitText}}</p>
+        </div>
+      </div>
+    </div>
+    <div class="react" id="react" role="group" aria-label="{{t.reactLabel}}">
+      <button type="button" data-k="heart" aria-label="{{t.rHeart}}">❤️</button>
+      <button type="button" data-k="cheers" aria-label="{{t.rCheers}}">🥂</button>
+      <button type="button" data-k="tears" aria-label="{{t.rTears}}">😭</button>
+      <button type="button" data-k="clap" aria-label="{{t.rClap}}">👏</button>
+      <button type="button" data-k="party" aria-label="{{t.rParty}}">🎉</button>
+      <small id="reactNote">{{t.reactHint}}</small>
+    </div>
+    <div class="bar">
+      <span id="status">{{t.statusWaitingStream}}</span>
+      <span id="vodInfo" hidden></span>
+      <span><button class="ghost" id="btnBack" hidden>{{t.closeRecording}}</button></span>
+    </div>
+    <div class="ccbar" id="ccBar" hidden>
+      <span id="ccLabel">{{t.captions}}</span>
+      <div role="group" aria-labelledby="ccLabel" id="ccPick"></div>
+      <small id="ccNote" aria-live="polite"></small>
+    </div>
+    <div class="vodchap" id="vodChap" hidden>
+      <h3>{{t.jumpTo}}</h3>
+      <ol id="vodChapList"></ol>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="tabs" role="tablist" aria-label="{{t.sideLabel}}">
+      <button type="button" role="tab" id="tab-book" aria-controls="pane-book" aria-selected="true">{{t.tabBook}}</button>
+      <button type="button" role="tab" id="tab-program" aria-controls="pane-program" aria-selected="false" hidden>{{t.tabProgram}}</button>
+    </div>
+    <section class="pane" id="pane-book" role="tabpanel" aria-labelledby="tab-book">
+      <form class="write" id="writeForm">
+        <h3>{{t.bookTitle}}</h3>
+        <textarea id="writeText" maxlength="500" placeholder="{{t.writePlaceholder}}" aria-label="{{t.writeLabel}}" required></textarea>
+        <input id="writeName" maxlength="60" placeholder="{{t.writeName}}" autocomplete="name" required>
+        <button type="submit" id="writeBtn">{{t.writeSend}}</button>
+        <p class="note" id="writeNote" aria-live="polite"></p>
+      </form>
+      <ul class="book" id="book"></ul>
+    </section>
+    <section class="pane" id="pane-program" role="tabpanel" aria-labelledby="tab-program" hidden>
+      <h3>{{t.programTitle}}</h3>
+      <ol class="program" id="programList"></ol>
+    </section>
+  </aside>
+</main>
+</div>
+<footer>{{t.footer}}</footer>
+
+<script src="https://demo.nanocosmos.de/nanoplayer/api/release/nanoplayer.5.min.js"></script>
+<script src="https://nmessenger.nanostream.cloud/client/nmessenger.js"></script>
+<script>
+{
+/* ---------- Settings you can change ---------- */
+const CONFIG = {
+  title: {{TITLE_JS}},
+  room: "{{ROOM}}",       // the site's name; the stream itself is only given out with the guest code
+  env: "{{ENV}}",
+  api: "{{API_BASE}}",    // interaction server; "" = the site this page is served from
+  bintuApi: "{{BINTU_API}}",
+  captions: {{CAPTIONS_JSON}}
+};
+/* --------------------------------------------- */
+const ENVS = { production: { api: "https://bintu.nanocosmos.de" }, staging: { api: "https://bintu-staging.nanostream.cloud" } };
+const qs = new URLSearchParams(location.search);
+const envName = ENVS[qs.get("env")] ? qs.get("env") : (ENVS[CONFIG.env] ? CONFIG.env : "production");
+const ENV = Object.assign({}, ENVS[envName], CONFIG.bintuApi && !qs.get("env") ? { api: CONFIG.bintuApi } : {});
+const L = {{L_JSON}};
+/* This template's settings for the shared parts (template.json, "page"). */
+const PAGE = {{PAGE_JSON}};
+/* What this page adds to the shared parts: every call carries the guest code; "Share" passes the code on. */
+const HOOKS = { onPlay: () => pollState(), shareUrl: () => location.href.split("#")[0] + "#code=" + encodeURIComponent(guestCode) };
+function apiGet(path) { return api(path); }
+const fmt = (t, o) => String(t).replace(/\{(\w+)\}/g, (m, k) => (o && k in o ? o[k] : m));
+const plural = (forms, n) => { let r = "other"; try { r = new Intl.PluralRules(L.locale).select(n); } catch (e) {} return fmt(forms[r] || forms.other, { n }); };
+function playerSource(name) {
+  if (envName === "production") return { defaults: { service: "bintu" }, general: { serverDomain: "bintu-play.nanocosmos.de" }, entries: [{ h5live: { rtmp: { streamname: name }, security: {} } }] };
+  return { group: { id: name, apiurl: ENV.api, security: {} } };
+}
+const $ = (id) => document.getElementById(id);
+const API = (qs.get("api") || CONFIG.api || "").replace(/\/$/, "");
+const room = CONFIG.room;
+const title = CONFIG.title;
+let streamName = "", guestCode = "";
+const st = { player: null, polling: null, playing: false, muted: true, vod: null, waitShown: true, hasVods: false };
+const nx = { at: null, note: "", mins: 120, tz: "", loaded: false };
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "") || d; } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+let voter = load("wd-voter", "");
+if (!voter) { voter = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)).replace(/-/g, "").slice(0, 24); save("wd-voter", voter); }
+function api(path, opts) {
+  opts = opts || {};
+  const url = API + path + (path.includes("?") ? "&" : "?") + "room=" + encodeURIComponent(room) + (opts.query ? "&" + new URLSearchParams(opts.query) : "");
+  return fetch(url, { method: opts.body ? "POST" : "GET", headers: { "content-type": "application/json", "x-guest-code": guestCode }, body: opts.body ? JSON.stringify(opts.body) : undefined, keepalive: !!opts.keepalive });
+}
+
+/* ===================== Guest code ===================== */
+async function join(code, quiet) {
+  guestCode = String(code || "").trim();
+  if (!guestCode) return false;
+  try {
+    const r = await api("/api/join", { body: { code: guestCode } });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.stream) {
+      streamName = j.stream; save("wd-code", guestCode);
+      $("gate").hidden = true; document.body.style.overflow = "";
+      start();
+      return true;
+    }
+    if (!quiet) $("gateErr").textContent = r.status === 429 ? L.codeTooMany : L.codeWrong;
+  } catch (e) { if (!quiet) $("gateErr").textContent = L.codeOffline; }
+  if (quiet) { try { localStorage.removeItem("wd-code"); } catch (e) {} }
+  return false;
+}
+$("gateForm").addEventListener("submit", (ev) => { ev.preventDefault(); $("gateErr").textContent = ""; join($("gateCode").value); });
+document.body.style.overflow = "hidden";
+{
+  /* A link with #code=... lets guests straight in; the code then leaves the address bar. */
+  const m = location.hash.match(/(?:^#|&)code=([^&]+)/);
+  let c = m ? decodeURIComponent(m[1]) : load("wd-code", "");
+  if (m) history.replaceState(null, "", location.pathname + location.search);
+  if (c) { $("gateCode").value = c; join(c, !m); }
+  else $("gateCode").focus();
+}
+
+/* ----- Side tabs ----- */
+const TABS = ["book", "program"];
+function showTab(t) { TABS.forEach((k) => { $("tab-" + k).setAttribute("aria-selected", String(k === t)); $("pane-" + k).hidden = k !== t; }); }
+TABS.forEach((k) => $("tab-" + k).addEventListener("click", () => showTab(k)));
+
+function setBadge(text, live) { $("badgeText").textContent = text; $("badge").className = "badge" + (live ? " live" : ""); }
+function setWait(show, head, text) {
+  st.waitShown = show;
+  $("wait").style.display = show && !st.vod ? "" : "none";
+  if (head) $("waitTitle").textContent = head;
+  if (text) $("waitText").textContent = text;
+}
+function status(t) { $("status").textContent = t; }
+function idleText() { return st.hasVods ? L.waitTextVods : L.waitText; }
+
+function start() {
+  if (typeof NanoPlayer === "undefined") { setWait(true, L.playerMissingTitle, L.playerMissingText); }
+  else pollLive();
+  pollState(); setInterval(pollTick, 4000);
+  loadBook(); setInterval(() => { if (!document.hidden) loadBook(); }, 15000);
+  loadInfo(); setInterval(loadInfo, 5 * 60000); setInterval(renderNext, 30000);
+  loadRecordings();
+}
+
+/*@part viewer-player*/
+/*@part viewer-captions*/
+/*@part viewer-recordings*/
+/* ===================== Hearts and reactions ===================== */
+const EMOJI = { heart: "❤️", cheers: "🥂", tears: "😭", clap: "👏", party: "🎉" };
+const rx = { pending: {}, last: null, sendT: null };
+function floatUp(k) {
+  const box = $("floats");
+  if (box.childElementCount > 40) return;
+  const s = document.createElement("span");
+  s.textContent = EMOJI[k] || "❤️";
+  s.style.left = (8 + Math.random() * 84) + "%";
+  s.style.setProperty("--dx", (Math.random() * 80 - 40) + "px");
+  s.style.animationDuration = (2.6 + Math.random() * 1.4) + "s";
+  s.addEventListener("animationend", () => s.remove());
+  box.appendChild(s);
+}
+document.querySelectorAll("#react button").forEach((b) => b.addEventListener("click", () => {
+  const k = b.dataset.k;
+  floatUp(k);
+  rx.pending[k] = Math.min(30, (rx.pending[k] || 0) + 1);
+  if (rx.last) rx.last[k] = (rx.last[k] || 0) + 1;      // my own tap is already on screen
+  clearTimeout(rx.sendT); rx.sendT = setTimeout(sendReactions, 2500);
+}));
+function sendReactions() {
+  const counts = rx.pending; rx.pending = {};
+  if (!Object.keys(counts).length) return;
+  try { api("/api/react", { body: { counts }, keepalive: true }); } catch (e) {}
+}
+addEventListener("pagehide", sendReactions);
+/* Everyone else's taps: the totals grow, the difference floats up (a few at a time). */
+function showOthers(tot) {
+  if (!tot) return;
+  if (rx.last) for (const k of Object.keys(EMOJI)) {
+    const d = Math.min(8, Math.max(0, (tot[k] || 0) - (rx.last[k] || 0)));
+    for (let i = 0; i < d; i++) setTimeout(() => floatUp(k), i * 260 + Math.random() * 300);
+  }
+  rx.last = Object.assign({}, tot);
+}
+
+/* ===================== Guestbook ===================== */
+const gb = { mine: load("wd-mine", []), last: "" };
+async function loadBook() {
+  try {
+    const r = await api("/api/guestbook");
+    if (!r.ok) return;
+    const d = await r.json();
+    const key = JSON.stringify(d.entries.map((e) => e.id));
+    if (key === gb.last) return;
+    gb.last = key; renderBook(d.entries || []);
+  } catch (e) {}
+}
+function renderBook(entries) {
+  const ul = $("book"); ul.textContent = "";
+  if (!entries.length) { const li = document.createElement("li"); li.className = "idle"; li.style.border = "0"; li.textContent = L.bookEmpty; ul.appendChild(li); return; }
+  entries.forEach((e) => {
+    const li = document.createElement("li");
+    if (gb.mine.includes(e.id)) li.className = "mine";
+    const p = document.createElement("p"); p.textContent = e.text;
+    const b = document.createElement("b"); b.textContent = e.name;
+    const sm = document.createElement("small"); sm.textContent = new Date(e.created).toLocaleString(L.locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    li.append(p, b, sm); ul.appendChild(li);
+  });
+}
+{ const n = load("wd-name", ""); if (n) $("writeName").value = n; }
+$("writeForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const text = $("writeText").value.trim(), name = $("writeName").value.trim();
+  if (!name) { $("writeNote").textContent = L.writeNeedName; return; }
+  if (text.length < 2) { $("writeNote").textContent = L.writeMore; return; }
+  $("writeBtn").disabled = true;
+  try {
+    const r = await api("/api/greet", { body: { voter, name, text } });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) {
+      $("writeText").value = ""; $("writeNote").textContent = L.writeSent; save("wd-name", name);
+      if (j.id) { gb.mine.push(j.id); save("wd-mine", gb.mine.slice(-50)); }
+      gb.last = ""; setTimeout(loadBook, 4500);
+      floatUp("heart"); floatUp("heart");
+    } else $("writeNote").textContent = r.status === 429 ? (j.error || L.writeFailed) : L.writeFailed;
+  } catch (e) { $("writeNote").textContent = L.writeOffline; }
+  setTimeout(() => { $("writeBtn").disabled = false; }, 1500);
+});
+
+/* ===================== Program ===================== */
+function renderProgram(p) {
+  const items = (p && p.items) || [], now = st.playing ? p.now : null;
+  $("tab-program").hidden = !items.length;
+  if (!items.length && !$("pane-program").hidden) showTab("book");
+  const ol = $("programList"); ol.textContent = "";
+  items.forEach((x, i) => {
+    const li = document.createElement("li");
+    if (i === now) { li.className = "now"; li.setAttribute("aria-current", "step"); }
+    const t = document.createElement("time"); t.textContent = x.time || "";
+    const d = document.createElement("div"), b = document.createElement("b"); b.textContent = x.title;
+    if (i === now) { const tag = document.createElement("span"); tag.className = "nowtag"; tag.textContent = L.now; b.appendChild(tag); }
+    d.appendChild(b);
+    if (x.note) { const s = document.createElement("small"); s.textContent = x.note; d.appendChild(s); }
+    li.append(t, d); ol.appendChild(li);
+  });
+}
+
+/* ===================== Live state ===================== */
+const ixv = { lastProgram: "", failures: 0 };
+async function pollState() {
+  if (document.hidden || !streamName) return;
+  try {
+    const r = await api("/api/state", { query: { v: voter } });
+    if (!r.ok) throw new Error();
+    const d = await r.json();
+    ixv.failures = 0;
+    const between = !!st.polling && !st.playing;
+    const f = between ? null : d.featured;
+    if (f) { $("bannerName").textContent = f.name; $("bannerText").textContent = f.text; $("banner").hidden = false; } else $("banner").hidden = true;
+    const pk = JSON.stringify([d.program, st.playing]);
+    if (pk !== ixv.lastProgram) { ixv.lastProgram = pk; renderProgram(d.program || {}); }
+    showOthers(d.reactions);
+  } catch (e) { ixv.failures++; }
+}
+ixv.waitSince = Date.now(); ixv.lastWaitPoll = 0;
+function pollTick() {
+  const waiting = !!st.polling;
+  if (!waiting) { ixv.waitSince = Date.now(); return pollState(); }
+  if (Date.now() - ixv.waitSince > 15 * 60000) return;
+  if (Date.now() - ixv.lastWaitPoll < 30000) return;
+  ixv.lastWaitPoll = Date.now(); pollState();
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { ixv.waitSince = Date.now(); if (streamName) loadInfo(); } });
+
+/*@part viewer-next*/
+addEventListener("pagehide", () => { if (st.player) try { st.player.destroy(); } catch (e) {} });
+}
+</script>
+</body>
+</html>

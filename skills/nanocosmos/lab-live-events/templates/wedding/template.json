@@ -1,0 +1,48 @@
+{
+  "name": "wedding",
+  "title": "Live Wedding",
+  "defaultTitle": "Our Wedding",
+  "accent": "#b4577a",
+  "fallbackSlug": "wedding",
+  "fallbackName": "Wedding",
+  "obsSlides": false,
+  "guestCode": {
+    "words": [
+      "ROSE",
+      "LOVE",
+      "RING",
+      "VOWS",
+      "DOVE",
+      "LACE",
+      "BELL",
+      "KISS"
+    ]
+  },
+  "summary": "Private wedding stream: guest code, guestbook, hearts, program of the day, keepsake book.",
+  "page": {
+    "key": "wd-",
+    "screenShare": false,
+    "desktopHD": true,
+    "chaptersPath": "/api/host/chapters",
+    "lengths": [
+      60,
+      120,
+      180,
+      300,
+      480
+    ],
+    "defaultLength": 120,
+    "ccLangKey": "wd-cc-lang",
+    "overlays": [
+      "floats",
+      "cc",
+      "banner"
+    ],
+    "ics": {
+      "id": "live-wedding",
+      "alarm": "-PT30M",
+      "file": "wedding",
+      "minutes": 120
+    }
+  }
+}

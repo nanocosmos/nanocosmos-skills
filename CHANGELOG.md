@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `lab-live-events` 1.1.0 — new (lab): set up a complete interactive live
+  event from templates (cooking class, webinar, wedding), guided step by
+  step for beginners. Imported from `live-events.skill`; not yet in the source.
+
 ## 2026-10-29 sync
 
 - `nanostudio` 1.0.3 → 1.1.0 — new `references/chroma-api.md`: automating a

@@ -1,0 +1,35 @@
+{
+  "name": "cooking-class",
+  "title": "Live Cooking Class",
+  "defaultTitle": "Live Cooking Class",
+  "accent": "#e8572a",
+  "fallbackSlug": "cooking-class",
+  "fallbackName": "Cooking class",
+  "obsSlides": false,
+  "summary": "Live cooking class: polls, quizzes, recipe cards, questions, recordings with chapters, next-class countdown.",
+  "page": {
+    "key": "cc-",
+    "screenShare": false,
+    "desktopHD": false,
+    "chaptersPath": "/api/chapters",
+    "lengths": [
+      60,
+      90,
+      120,
+      150,
+      180
+    ],
+    "defaultLength": 90,
+    "ccLangKey": "cc-lang",
+    "overlays": [
+      "cc",
+      "banner"
+    ],
+    "ics": {
+      "id": "live-cooking-class",
+      "alarm": "-PT15M",
+      "file": "class",
+      "minutes": 90
+    }
+  }
+}

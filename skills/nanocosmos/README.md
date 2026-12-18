@@ -17,6 +17,7 @@ routes are listed in the repository README.
 | [`nanostream-diagnostics`](nanostream-diagnostics/) | "Why is this stream broken": is it really live, GOP/keyframe measurement, stream architecture, token validation, 30+ troubleshooting references |
 | [`nanostream-analytics`](nanostream-analytics/) | Numbers from your own account via the Analytics API: playtime, buffering ratio, latency, startup time, playback errors, usage volumes |
 | [`nanostudio`](nanostudio/) | Real-time production tools: nanoStudio Chroma — server-side chroma-key and multi-brand compositing into nanoStream delivery |
+| [`lab-live-events`](lab-live-events/) | Lab: setting up a complete interactive live event from a template (cooking class, webinar, wedding), guided step by step |
 | [`dark-neutral-studio`](dark-neutral-studio/) | Styling AV/broadcast frontends: a portable dark-UI design system |
 
 The skills combine: a production question often spans `nanostudio`

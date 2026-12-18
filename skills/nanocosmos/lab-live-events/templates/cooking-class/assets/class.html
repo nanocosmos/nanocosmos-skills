@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Viewer page: a warm kitchen counter. The live video is the hero, the live panel sits beside it
+   like a recipe card. Paprika orange for live and sound, basil green for "ready". */
+.logo{display:block;max-height:52px;max-width:200px;object-fit:contain;margin:0 0 8px}
+:root{--bg:#fbf7f1;--card:#ffffff;--line:#eadfd2;--ink:#231a14;--mute:#7a6a5d;--accent:{{ACCENT}};--live:#d7263d;--basil:#3c7a4a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+header{padding:22px max(4vw,16px) 8px;max-width:1360px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;justify-content:space-between}
+h1{font:800 clamp(28px,4vw,44px)/1.05 Fraunces,Georgia,serif;margin:0;text-wrap:balance}
+.sub{color:var(--mute);margin:6px 0 0}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:99px;font:600 14px Inter,sans-serif;background:#efe6da;color:var(--mute)}
+.badge i{width:9px;height:9px;border-radius:50%;background:currentColor}
+.badge.live{background:var(--live);color:#fff}.badge.live i{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.3}}
+main{max-width:1360px;margin:0 auto;padding:14px max(4vw,16px) 32px;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:20px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+/* Phone held sideways: the video as big as the screen allows, in exactly the picture's shape (16:9), so there
+   are no black bars around it. Polls, questions and the rest are below it (scroll down). */
+@media (orientation:landscape) and (max-height:520px){
+  header{display:none}
+  main{grid-template-columns:minmax(0,1fr);padding:0 0 16px;gap:14px}
+  .stage{border-radius:0;box-shadow:none;width:min(100%,calc(100dvh * var(--ar,1.7778)))}
+  .side{padding:0 calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left))}
+}
+.stage{background:#1b1512;border-radius:18px;overflow:hidden;box-shadow:0 18px 40px -24px rgba(60,30,10,.55)}
+.video{position:relative;aspect-ratio:var(--ar,1.7778);background:#1b1512}
+/* The box takes the shape of the picture that arrives (widescreen, or tall from a phone held upright), so
+   there are no black bars. A tall picture is kept to most of the screen height and centred. */
+.stage{justify-self:center;width:min(100%,calc(80vh * var(--ar,1.7778)));width:min(100%,calc(80dvh * var(--ar,1.7778)))}
+/* Layers inside the video box. The nanoPlayer puts its video at z-index:1; #playerDiv keeps that inside
+   its own layer (0), and every overlay sits above it: recording 1, captions 5, banner 6, waiting screen 7. */
+#playerDiv{position:absolute;inset:0;z-index:0;isolation:isolate}
+#playerDiv video,#playerDiv canvas{width:100%;height:100%;object-fit:contain;display:block}
+.wait{position:absolute;z-index:7;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#f4e9dc;background:radial-gradient(circle at 50% 40%,#3a2a20,#1b1512 70%)}
+.wait svg{width:min(150px,30vw);height:auto;margin:0 auto 14px;display:block}
+.wait h2{font:700 clamp(20px,3vw,28px)/1.15 Fraunces,Georgia,serif;margin:0 0 6px}
+.wait p{margin:0;color:#cdb9a6;font-size:15px}
+.steam path{animation:rise 2.4s ease-in-out infinite;opacity:.0}
+.steam path:nth-child(2){animation-delay:.8s}.steam path:nth-child(3){animation-delay:1.6s}
+@keyframes rise{0%{opacity:0;transform:translateY(8px)}40%{opacity:.8}100%{opacity:0;transform:translateY(-14px)}}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;color:#cdb9a6;font-size:14px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:10px 18px;border-radius:10px;border:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sound{background:var(--accent);color:#fff}
+.ghost{background:#2c221c;color:#f4e9dc}
+.side{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:grid;align-content:start}
+.side h2{font:700 20px/1.2 Fraunces,Georgia,serif;margin:0;padding:16px 18px 4px}
+.side .hint{margin:0;padding:0 18px 12px;color:var(--mute);font-size:14px}
+.panel{border-top:1px solid var(--line);padding:16px 18px;display:grid;gap:12px}
+.idle{color:var(--mute);font-size:15px}
+.ptitle{font:700 19px/1.25 Fraunces,Georgia,serif;margin:0}
+.kind{font-size:13px;color:var(--mute)}
+.choices{display:grid;gap:8px}
+.choice{position:relative;text-align:left;width:100%;background:#f6efe6;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:500 15px Inter,sans-serif;overflow:hidden;cursor:pointer}
+.choice:disabled{cursor:default}
+.choice .fill{position:absolute;inset:0 auto 0 0;background:#f6cdb9;transition:width .4s}
+.choice span{position:relative;display:flex;justify-content:space-between;gap:10px}
+.choice.mine{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.choice.right{border-color:var(--basil);box-shadow:0 0 0 1px var(--basil) inset}
+.choice.right .fill{background:#cfe6d4}
+.stars{display:flex;gap:6px}
+.star{width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:#f6efe6;cursor:pointer;display:grid;place-items:center;padding:0}
+.star svg{width:26px;height:26px}
+.star.on{background:#fde3d6;border-color:var(--accent)}
+.note{font-size:14px;color:var(--mute);margin:0}
+.recipe{margin:0;padding-left:20px;display:grid;gap:4px}
+.ask{border-top:1px solid var(--line);padding:16px 18px;display:grid;gap:8px}
+.ask h3{font:700 17px/1.2 Fraunces,Georgia,serif;margin:0}
+.ask input,.ask textarea{font:16px Inter,sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#fffdfa;color:var(--ink);width:100%}
+.ask textarea{min-height:76px;resize:vertical}
+.ask button{background:var(--ink);color:#fff;justify-self:start}
+/* A viewer's question, shown by the chef: a slim strip at the top of the video, at most two lines. */
+.banner{position:absolute;z-index:6;left:10px;right:10px;top:10px;background:rgba(27,21,18,.86);color:#f4e9dc;border-left:3px solid var(--accent);border-radius:8px;padding:6px 10px;font-size:14px;line-height:1.35;backdrop-filter:blur(4px);pointer-events:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.banner[hidden]{display:none}
+.banner b{font-size:12px;color:#f6b79a;font-weight:600;margin-right:6px}
+@media (max-width:700px),(orientation:landscape) and (max-height:520px){
+  .banner{left:6px;right:6px;top:6px;padding:4px 8px;font-size:12.5px;border-radius:6px}
+  .banner b{font-size:11px}
+}
+/* Page order: past classes on top while nothing is live; once the class is live they move below it. */
+.wrap{display:flex;flex-direction:column}
+.past{order:1}.wrap>main{order:2;width:100%}
+body.is-live .past{order:3}
+.past{width:100%;max-width:1360px;margin:0 auto;padding:6px max(4vw,16px) 4px}
+body.is-live .past{padding-bottom:32px}
+.pasthead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 10px}
+.past h2{font:700 21px/1.2 Fraunces,Georgia,serif;margin:0}
+.pasthead p{margin:0;color:var(--mute);font-size:14px}
+.vods{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity}
+.vcard{flex:0 0 min(310px,84vw);display:flex;gap:12px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px 8px 8px;min-height:0;color:var(--ink);font:500 14px Inter,sans-serif;scroll-snap-align:start;transition:border-color .2s}
+.vcard:hover{border-color:#d6c1ab}
+.vcard.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.thumb{position:relative;flex:none;width:112px;aspect-ratio:16/9;border-radius:9px;overflow:hidden;background:#1b1512}
+.thumb video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.thumb svg{position:absolute;left:50%;top:50%;width:34px;height:34px;transform:translate(-50%,-50%);filter:drop-shadow(0 2px 6px rgba(0,0,0,.4))}
+.vcard.on .thumb svg{display:none}
+.vmeta{display:grid;gap:1px}
+.vmeta b{font-weight:600;line-height:1.3}
+.vmeta small{color:var(--mute);font-size:13px}
+.vmeta .chn{color:var(--accent)}
+.vcard.on .chn::before{content:{{NOW_PLAYING_CSS}}}
+#vodVideo{position:absolute;z-index:1;inset:0;width:100%;height:100%;background:#000;object-fit:contain;display:block}
+.stage.vodmode .banner{display:none!important}
+.vodchap{border-top:1px solid #2c221c;padding:12px 14px 14px;display:grid;gap:8px}
+.vodchap h3{margin:0;color:#cdb9a6;font:600 13px Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.vodchap ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.vodchap button{background:#2c221c;color:#f4e9dc;min-height:40px;padding:8px 14px;border-radius:99px;font:500 14px Inter,sans-serif;display:flex;gap:8px;align-items:center}
+.vodchap button b{color:#f6b79a;font-variant-numeric:tabular-nums;font-weight:600}
+.vodchap button.cur{background:var(--accent);color:#fff}.vodchap button.cur b{color:#fff}
+#btnBack.sound{animation:pulse 1.6s 3}
+/* Live captions: text over the bottom of the video, language picker under it. */
+.cc{position:absolute;z-index:5;left:50%;bottom:52px;transform:translateX(-50%);width:max-content;max-width:min(92%,860px);text-align:center;color:#fff;background:rgba(0,0,0,.74);padding:6px 14px;border-radius:8px;font:500 clamp(15px,2.2vw,22px)/1.4 Inter,sans-serif;pointer-events:none;white-space:pre-line}
+.cc:empty{display:none}
+.stage.vodmode .cc{display:none}
+.ccbar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:0 14px 12px;color:#cdb9a6;font-size:14px}
+.ccbar>span{font-weight:600;margin-right:2px}
+.ccbar [role=group]{display:flex;flex-wrap:wrap;gap:6px}
+.ccbar button{min-height:36px;padding:6px 12px;font:500 14px Inter,sans-serif;background:#2c221c;color:#f4e9dc;border-radius:99px}
+.ccbar button[aria-pressed=true]{background:var(--accent);color:#fff}
+.ccbar small{color:#9c8878;font-size:13px}
+.video:fullscreen{aspect-ratio:auto}
+.stage:has(.video:fullscreen){width:100%}
+.video:fullscreen .cc,.cc.fs{font-size:clamp(20px,2.6vw,34px);bottom:max(64px,8%)}
+.cc.fs,.banner.fs{z-index:2147483000}
+.banner.fs{font-size:clamp(14px,1.6vw,20px)}
+@media (max-width:700px){.cc{bottom:46px;font-size:15px;padding:4px 10px}}
+/* Under the video only while a recording plays (its name and "back to live"); the player has its own controls. */
+.stage:not(.vodmode) .bar{display:none}
+#status{display:none}
+.stage:not(.vodmode) .ccbar{padding-top:12px}
+/* Next class: date, countdown, calendar and share, on the waiting screen. */
+.next{display:grid;gap:4px;justify-items:center;margin:0 0 10px}
+.next .lbl{font:600 13px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:color-mix(in srgb,var(--accent) 45%,#fff)}
+.next strong{font:700 clamp(22px,3.4vw,34px)/1.1 Fraunces,Georgia,serif;color:#fff}
+.next .rel{color:#f4e9dc;font-size:16px}
+.next .tz{color:#bcb3a8;font-size:14px}
+.next .btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+.wait.hasnext #waitTitle{display:none}
+.wait.hasnext p#waitText{font-size:14px;color:#a8927f}
+.wait{overflow:auto}
+@media(max-width:600px){.wait.hasnext svg,.wait.hasnext #waitText{display:none}.next .btns button{min-height:40px;padding:8px 14px}}
+body.between .side .hint{display:none}
+footer{max-width:1360px;margin:0 auto;padding:0 max(4vw,16px) 28px;color:var(--mute);font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    {{LOGO_HTML}}
+    <h1 id="title">{{TITLE}}</h1>
+    <p class="sub">{{TAGLINE}}</p>
+  </div>
+  <span class="badge" id="badge"><i></i><span id="badgeText">{{t.startingSoon}}</span></span>
+</header>
+
+<div class="wrap">
+<section class="past" id="past" aria-labelledby="pastTitle" hidden>
+  <div class="pasthead">
+    <h2 id="pastTitle">{{t.pastTitle}}</h2>
+    <p>{{t.pastHint}}</p>
+  </div>
+  <div class="vods" id="vods"></div>
+</section>
+<main>
+  <section class="stage" id="stage">
+    <div class="video">
+      <div id="playerDiv"></div>
+      <video id="vodVideo" controls playsinline preload="metadata" hidden></video>
+      <div class="cc" id="cc" aria-live="off"></div>
+      <div class="banner" id="banner" hidden><b>{{t.viewerQuestion}}</b><span id="bannerText"></span></div>
+      <div class="wait" id="wait">
+        <div>
+          <svg viewBox="0 0 160 120" aria-hidden="true">
+            <g class="steam" fill="none" stroke="#f4e9dc" stroke-width="4" stroke-linecap="round">
+              <path d="M58 40c-8-8 8-14 0-24"/><path d="M80 40c-8-8 8-14 0-24"/><path d="M102 40c-8-8 8-14 0-24"/>
+            </g>
+            <ellipse cx="80" cy="108" rx="62" ry="7" fill="#0f0b09" opacity=".6"/>
+            <path d="M22 58h116l-8 40a10 10 0 0 1-10 8H40a10 10 0 0 1-10-8z" fill="#e8572a"/>
+            <path d="M22 58h116l-2 9H24z" fill="#ff7a4d"/>
+            <rect x="8" y="60" width="16" height="7" rx="3.5" fill="#b8401b"/>
+            <rect x="136" y="60" width="16" height="7" rx="3.5" fill="#b8401b"/>
+            <path d="M18 52h124a4 4 0 0 1 0 8H18a4 4 0 0 1 0-8z" fill="#c9b8a6"/>
+            <rect x="72" y="44" width="16" height="8" rx="4" fill="#8f7d6c"/>
+          </svg>
+          <div class="next" id="next" hidden>
+            <span class="lbl">{{t.nextClass}}</span>
+            <strong id="nextWhen"></strong>
+            <span class="tz" id="nextTz" hidden></span>
+            <span class="rel" id="nextRel"></span>
+            <span class="btns"><button type="button" class="sound" id="btnCal">{{t.addToCalendar}}</button><button type="button" class="ghost" id="btnShare">{{t.share}}</button></span>
+          </div>
+          <h2 id="waitTitle">{{t.waitTitle}}</h2>
+          <p id="waitText">{{t.waitText}}</p>
+        </div>
+      </div>
+    </div>
+    <div class="bar">
+      <span id="status">{{t.statusWaitingStream}}</span>
+      <span id="vodInfo" hidden></span>
+      <span>
+        <button class="ghost" id="btnBack" hidden>{{t.closeRecording}}</button>
+      </span>
+    </div>
+    <div class="ccbar" id="ccBar" hidden>
+      <span id="ccLabel">{{t.captions}}</span>
+      <div role="group" aria-labelledby="ccLabel" id="ccPick"></div>
+      <small id="ccNote" aria-live="polite"></small>
+    </div>
+    <div class="vodchap" id="vodChap" hidden>
+      <h3>{{t.jumpTo}}</h3>
+      <ol id="vodChapList"></ol>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div>
+      <h2>{{t.liveWithChef}}</h2>
+      <p class="hint">{{t.liveHint}}</p>
+    </div>
+    <div class="panel" id="panel"><p class="idle">{{t.panelBefore}}</p></div>
+    <form class="ask" id="askForm">
+      <h3>{{t.askTitle}}</h3>
+      <input id="askName" maxlength="40" placeholder="{{t.askName}}" autocomplete="name">
+      <textarea id="askText" maxlength="280" placeholder="{{t.askPlaceholder}}" required></textarea>
+      <button type="submit" id="askBtn">{{t.askSend}}</button>
+      <p class="note" id="askNote" aria-live="polite"></p>
+    </form>
+  </aside>
+</main>
+</div>
+<footer>{{t.footer}}</footer>
+
+<script src="https://demo.nanocosmos.de/nanoplayer/api/release/nanoplayer.5.min.js"></script>
+<script src="https://nmessenger.nanostream.cloud/client/nmessenger.js"></script>
+<script>
+{
+/* ---------- Settings you can change ---------- */
+const CONFIG = {
+  title: {{TITLE_JS}},
+  env: "{{ENV}}",   // "staging" or "production"; ?env= in the address overrides it
+  streamName: "{{STREAM_NAME}}", // the class stream; ?stream= overrides it
+  api: "{{API_BASE}}",  // interaction server; "" = the site this page is served from
+  bintuApi: "{{BINTU_API}}", // nanocosmos API of the account that made the stream ("" = the env default)
+  /* Live captions: the spoken language and the caption languages viewers can pick.
+     Each language is a caption channel STREAM-source-target, set up on the stream in nanocosmos. */
+  captions: {{CAPTIONS_JSON}}
+};
+/* --------------------------------------------- */
+
+/* Server environments. "staging" matches streams made with the nanocosmos MCP connector. */
+const ENVS = {
+  production: { api: "https://bintu.nanocosmos.de", ingestUrl: "", serverUrl: "" },
+  staging:    { api: "https://bintu-staging.nanostream.cloud", ingestUrl: "rtmp://bintu-stream-stage.nanocosmos.de:1935/live", serverUrl: "" }
+};
+const qs = new URLSearchParams(location.search);
+const envName = ENVS[qs.get("env")] ? qs.get("env") : (ENVS[CONFIG.env] ? CONFIG.env : "production");
+const ENV = Object.assign({}, ENVS[envName], CONFIG.bintuApi && !qs.get("env") ? { api: CONFIG.bintuApi } : {});
+/* Page text in the class language (filled in by build_site.py). */
+const L = {{L_JSON}};
+/* This template's settings for the shared parts (template.json, "page"). */
+const PAGE = {{PAGE_JSON}};
+/* What this page adds to the shared parts: get the API by room; nothing from the last class while waiting. */
+const HOOKS = { onWaiting: () => renderItem(null) };
+function apiGet(path) { return fetch(API + path + "?room=" + encodeURIComponent(room)); }
+const fmt = (t, o) => String(t).replace(/\{(\w+)\}/g, (m, k) => (o && k in o ? o[k] : m));
+const plural = (forms, n) => { let r = "other"; try { r = new Intl.PluralRules(L.locale).select(n); } catch (e) {} return fmt(forms[r] || forms.other, { n }); };
+/* Production: play by stream name on the public edge. Staging: let the player look the
+   stream up in the staging bintu API (it reads the staging playout hosts from the record). */
+function playerSource(name) {
+  if (envName === "production") {
+    return { defaults: { service: "bintu" }, general: { serverDomain: "bintu-play.nanocosmos.de" },
+             entries: [{ h5live: { rtmp: { streamname: name }, security: {} } }] };
+  }
+  return { group: { id: name, apiurl: ENV.api, security: {} } };
+}
+const $ = (id) => document.getElementById(id);
+const streamName = (qs.get("stream") || CONFIG.streamName).trim();
+const title = (qs.get("title") || CONFIG.title).trim();
+const st = { player: null, polling: null, playing: false, muted: true, vod: null, waitShown: true, hasVods: false };
+const nx = { at: null, note: "", mins: 90, loaded: false };   // next class, from /api/info
+
+$("title").textContent = title;
+document.title = title;
+
+/* ----- State helpers ----- */
+function setBadge(text, live) {
+  $("badgeText").textContent = text;
+  $("badge").className = "badge" + (live ? " live" : "");
+}
+function setWait(show, head, text) {
+  st.waitShown = show;
+  $("wait").style.display = show && !st.vod ? "" : "none";   // a recording on the main stage stays on top
+  if (head) $("waitTitle").textContent = head;
+  if (text) $("waitText").textContent = text;
+}
+function status(t) { $("status").textContent = t; }
+function idleText() {
+  return st.hasVods
+    ? L.waitTextVods
+    : L.waitText;
+}
+
+if (!/^[A-Za-z0-9]{5}-[A-Za-z0-9]{5}$/.test(streamName)) {
+  setWait(true, L.missingStreamTitle, L.missingStreamText);
+  status(L.statusNoStream);
+} else if (typeof NanoPlayer === "undefined") {
+  setWait(true, L.playerMissingTitle, L.playerMissingText);
+  status(L.statusPlayerMissing);
+} else {
+  pollLive();
+}
+
+/*@part viewer-player*/
+/*@part viewer-captions*/
+/*@part viewer-recordings*/
+/* ===================== Live interaction ===================== */
+const API = (qs.get("api") || CONFIG.api || "").replace(/\/$/, "");
+const room = streamName;
+let voter = "";
+try { voter = localStorage.getItem("cc-voter") || ""; } catch (e) {}
+if (!voter) { voter = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)).replace(/-/g, "").slice(0, 24); try { localStorage.setItem("cc-voter", voter); } catch (e) {} }
+const ixv = { lastKey: "", mine: {}, failures: 0 };
+try { ixv.mine = JSON.parse(localStorage.getItem("cc-mine") || "{}"); } catch (e) {}
+function saveMine() { try { localStorage.setItem("cc-mine", JSON.stringify(ixv.mine)); } catch (e) {} }
+function mk(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z" fill="currentColor"/></svg>';
+
+async function vote(item, option) {
+  ixv.mine[item.id] = option; saveMine();
+  renderItem(item, true);
+  try {
+    const r = await fetch(API + "/api/vote", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ room, item: item.id, voter, option }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.counts) { item.counts = j.counts; item.total = Object.values(j.counts).reduce((a, b) => a + b, 0); renderItem(item, true); }
+    else if (!r.ok) { const n = $("panel").querySelector(".note"); if (n) n.textContent = L.voteFailed; }
+  } catch (e) {}
+}
+
+function renderItem(item, force) {
+  const panel = $("panel");
+  if (!item) {
+    panel.textContent = "";
+    if (st.polling && !st.playing) {          // between classes: no old polls, just what comes next
+      panel.appendChild(mk("p", "idle", L.panelBefore));
+    } else panel.appendChild(mk("p", "idle", L.idle));
+    return;
+  }
+  const mine = ixv.mine[item.id];
+  const voted = mine !== undefined;
+  const open = item.state === "live";
+  const total = item.total || 0;
+  panel.textContent = "";
+  panel.appendChild(mk("span", "kind", { poll: L.kindPoll, quiz: L.kindQuiz, rating: L.kindRating, card: L.kindCard }[item.type]));
+  panel.appendChild(mk("h3", "ptitle", item.title));
+
+  if (item.type === "poll" || item.type === "quiz") {
+    const showResults = voted || !open;
+    const list = mk("div", "choices");
+    item.options.forEach((o, i) => {
+      const n = (item.counts && item.counts[i]) || 0, pct = total ? Math.round((n / total) * 100) : 0;
+      const b = mk("button", "choice" + (mine === i ? " mine" : "") + (item.type === "quiz" && item.correct === i ? " right" : ""));
+      b.type = "button";
+      b.disabled = !open || (item.type === "quiz" && voted);
+      const fill = mk("i", "fill"); fill.style.width = (showResults ? pct : 0) + "%";
+      const label = mk("span"); label.append(mk("em", "", o), mk("strong", "", showResults ? pct + "%" : ""));
+      label.firstChild.style.fontStyle = "normal";
+      b.append(fill, label);
+      b.addEventListener("click", () => vote(item, i));
+      list.appendChild(b);
+    });
+    panel.appendChild(list);
+    let note = "";
+    if (item.type === "quiz" && item.correct !== undefined) note = voted ? (mine === item.correct ? L.quizRight : L.quizWrong) : L.quizRevealed;
+    else if (item.type === "quiz" && voted) note = L.quizLocked;
+    else if (!open) note = fmt(L.votingClosed, { votes: plural(L.votes, total) });
+    else if (voted) note = fmt(L.thanksVoting, { votes: plural(L.votes, total) });
+    else note = L.tapToVote;
+    panel.appendChild(mk("p", "note", note));
+  } else if (item.type === "rating") {
+    const row = mk("div", "stars");
+    for (let i = 0; i < 5; i++) {
+      const b = mk("button", "star" + (voted && i <= mine ? " on" : ""));
+      b.type = "button"; b.innerHTML = STAR; b.style.color = voted && i <= mine ? "var(--accent)" : "#c9b8a6";
+      b.setAttribute("aria-label", plural(L.stars, i + 1));
+      b.disabled = !open;
+      b.addEventListener("click", () => vote(item, i));
+      row.appendChild(b);
+    }
+    panel.appendChild(row);
+    let sum = 0; for (let i = 0; i < 5; i++) sum += (i + 1) * ((item.counts && item.counts[i]) || 0);
+    const avg = total ? (sum / total).toFixed(1) : null;
+    panel.appendChild(mk("p", "note", (voted || !open) && avg ? fmt(L.ratingAvg, { avg: Number(avg).toLocaleString(L.locale), votes: plural(L.votes, total) }) : open ? L.tapStars : L.ratingClosed));
+  } else if (item.type === "card") {
+    const lines = (item.body || "").split("\n").map((x) => x.trim()).filter(Boolean);
+    if (lines.length > 1) { const ul = mk("ul", "recipe"); lines.forEach((l) => ul.appendChild(mk("li", "", l))); panel.appendChild(ul); }
+    else if (lines.length) panel.appendChild(mk("p", "", lines[0]));
+  }
+}
+
+async function pollState() {
+  if (document.hidden) return;
+  try {
+    const r = await fetch(API + "/api/state?room=" + encodeURIComponent(room) + "&v=" + encodeURIComponent(voter));
+    if (!r.ok) throw new Error();
+    const d = await r.json();
+    ixv.failures = 0;
+    /* Between classes (waiting for the stream) nothing from the last class stays on screen. */
+    const between = !!st.polling && !st.playing;
+    if (between) { d.live = null; d.featured = null; }
+    const key = JSON.stringify([between, d.live && d.live.id, d.live && d.live.state, d.live && d.live.total, d.live && d.live.correct]);
+    if (key !== ixv.lastKey) { ixv.lastKey = key; renderItem(d.live); }
+    if (d.featured) { $("bannerText").textContent = (d.featured.name ? d.featured.name + ": " : "") + d.featured.text; $("banner").hidden = false; }
+    else $("banner").hidden = true;
+  } catch (e) {
+    if (++ixv.failures === 3) { $("panel").textContent = ""; $("panel").appendChild(mk("p", "idle", L.pollsDown)); ixv.lastKey = ""; }
+  }
+}
+/* Scaleway: the database bills while it is busy, so only poll often while the class is live.
+   While waiting for the chef: once a minute, and stop after 15 minutes so a forgotten tab lets the database sleep.
+   Coming back to the tab starts the clock again. */
+ixv.waitSince = Date.now(); ixv.lastWaitPoll = 0;
+function pollTick() {
+  const waiting = !!st.polling;              // st.polling is set while the page waits for the stream
+  if (!waiting) { ixv.waitSince = Date.now(); return pollState(); }
+  if (Date.now() - ixv.waitSince > 15 * 60000) return;
+  if (Date.now() - ixv.lastWaitPoll < 60000) return;
+  ixv.lastWaitPoll = Date.now(); pollState();
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) ixv.waitSince = Date.now(); });
+if (/^[A-Za-z0-9_-]{3,40}$/.test(room)) { pollState(); setInterval(pollTick, 2000); }
+
+$("askForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const text = $("askText").value.trim();
+  if (text.length < 3) { $("askNote").textContent = L.askMore; return; }
+  $("askBtn").disabled = true;
+  try {
+    const r = await fetch(API + "/api/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ room, voter, name: $("askName").value.trim(), text }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) { $("askText").value = ""; $("askNote").textContent = L.askSent; }
+    else $("askNote").textContent = r.status === 429 ? (j.error || L.askFailed) : L.askFailed;
+  } catch (e) { $("askNote").textContent = L.askOffline; }
+  setTimeout(() => { $("askBtn").disabled = false; }, 1500);
+});
+
+/*@part viewer-next*/
+loadInfo();
+setInterval(loadInfo, 5 * 60000);
+setInterval(renderNext, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) loadInfo(); });
+
+loadRecordings();
+addEventListener("pagehide", () => { if (st.player) try { st.player.destroy(); } catch (e) {} });
+}
+</script>
+</body>
+</html>
