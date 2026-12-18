@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- `lab-live-events` 1.1.0 — new (lab): set up a complete interactive live
+- `live-events` 1.1.0 — new (lab): set up a complete interactive live
   event from templates (cooking class, webinar, wedding), guided step by
   step for beginners. Imported from `live-events.skill`; not yet in the source.
 

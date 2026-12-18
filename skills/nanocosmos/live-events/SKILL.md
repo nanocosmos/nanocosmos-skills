@@ -1,5 +1,5 @@
 ---
-name: lab-live-events
+name: live-events
 description: Set up a complete interactive live event with nanocosmos, guided step by step for beginners, from templates. Use when someone wants to stream a live cooking class or cook-along, a webinar, online talk, product demo or town hall, or a wedding or family celebration for guests far away, or picks "Live Events" (or one of those templates) in the Builder Hub.
 metadata:
   version: "1.1.0"

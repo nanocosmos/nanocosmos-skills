@@ -9,7 +9,7 @@
   "keywords": ["nanocosmos", "nanostream", "nanostudio", "live-streaming", "low-latency", "analytics"],
   "skills": [
     "./skills/nanocosmos/dark-neutral-studio",
-    "./skills/nanocosmos/lab-live-events",
+    "./skills/nanocosmos/live-events",
     "./skills/nanocosmos/nanostream-analytics",
     "./skills/nanocosmos/nanostream-development",
     "./skills/nanocosmos/nanostream-diagnostics",
