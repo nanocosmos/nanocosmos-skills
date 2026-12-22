@@ -1,3 +1,21 @@
+---
+triggers:
+  - live event
+  - webinar
+  - online talk
+  - product demo
+  - town hall
+  - live presentation
+  - cooking class
+  - cook-along
+  - live cooking
+  - wedding
+  - wedding stream
+  - family celebration
+  - event studio
+  - Builder Hub
+---
+
 # nanocosmos setup (with the nanocosmos MCP connector)
 
 Everything here runs through the nanocosmos MCP tools (`search`, `describe`, `execute_read`, `execute`).

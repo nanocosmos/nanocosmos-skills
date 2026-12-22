@@ -1,3 +1,14 @@
+---
+triggers:
+  - Vercel
+  - Netlify
+  - Render hosting
+  - Railway
+  - Fly.io
+  - VPS
+  - own server
+---
+
 # Other hosting (Vercel, Netlify, Render, a server): for developers only
 
 Not for the typical audience of this skill: there is no guided path, and the user must know their

@@ -1,3 +1,15 @@
+---
+triggers:
+  - live event problem
+  - event page not working
+  - studio not working
+  - webinar problem
+  - wedding stream problem
+  - cooking class problem
+  - guest code
+  - guestbook
+---
+
 # Troubleshooting (things that really happened)
 
 Shared by every template. Each template has its own list too: templates/<template>/troubleshooting.md.

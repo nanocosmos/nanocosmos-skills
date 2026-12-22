@@ -1,3 +1,13 @@
+---
+triggers:
+  - Cloudflare
+  - Cloudflare Worker
+  - Cloudflare Workers
+  - workers.dev
+  - Cloudflare D1
+  - put the event page online
+---
+
 # Putting the site online with Cloudflare (free)
 
 The whole site is ONE file, `worker.js`, built by `scripts/build_site.py`. It needs:

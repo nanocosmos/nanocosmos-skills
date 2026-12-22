@@ -1,3 +1,12 @@
+---
+triggers:
+  - own computer
+  - host locally
+  - self-host
+  - run on my computer
+  - no cloud account
+---
+
 # Hosting on the user's own computer (free, no cloud account)
 
 The site, studio and API run as one small Node program on the user's computer, with the data in one
