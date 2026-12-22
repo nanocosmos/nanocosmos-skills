@@ -1,0 +1,2 @@
+# Live Events — public tier.
+01	I want to stream my cooking class live for my students, and I'm not technical. Can you set that up with me?	step	staging|worker\.js

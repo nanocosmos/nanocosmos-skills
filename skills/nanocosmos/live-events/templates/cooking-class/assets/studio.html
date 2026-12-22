@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}} · Host</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Host studio for a browser or OBS broadcast: the playout monitor is the picture, OBS settings and the
+   viewer link sit beside it. Dark, calm workbench; paprika orange for live and actions. */
+:root{--bg:#16181a;--panel:#1f2225;--line:#2e3236;--ink:#eceae6;--mute:#9aa0a6;--accent:{{ACCENT}};--live:#e5383b;--ok:#3fb27f;--warn:#e0a526}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+h1{font:800 26px/1.1 Fraunces,Georgia,serif;margin:0}
+h2{font:600 13px/1.2 Inter,sans-serif;color:var(--mute);margin:0 0 10px}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:18px max(3vw,16px);border-bottom:1px solid var(--line)}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-weight:600;font-size:13px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mute)}
+.pill.live{background:var(--live);border-color:var(--live)}.pill.live .dot{background:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.3}}
+main{padding:16px max(3vw,16px) 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:20px}
+.wide{grid-column:1/-1}
+body.locked .needkey{display:none!important}
+@media(max-width:900px){body.locked #rightCol{order:-1}}
+/* Live: "On screen now" leads. Between classes: "Next class" leads. */
+#nextCard{order:3}#nowCard{order:1}#prepCard{order:2}#keyCard{order:0}
+body:not(.is-live) #nextCard{order:1}body:not(.is-live) #nowCard{order:2}body:not(.is-live) #prepCard{order:3}
+.hstat{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.meta{display:inline-flex;gap:12px;align-items:center;font-size:14px;color:var(--mute)}
+.meta b{font:700 20px/1 Inter,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.setup{margin:16px max(3vw,16px) 0;border:1px solid var(--line);border-radius:14px;background:#1a1d20}
+.setup summary{cursor:pointer;padding:14px 16px;display:flex;gap:12px;align-items:baseline;font-weight:600;list-style:none}
+.setup summary::-webkit-details-marker{display:none}
+.setup summary::before{content:"▸";color:var(--mute);transition:transform .2s}
+.setup[open] summary::before{transform:rotate(90deg)}
+.setupgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;padding:0 16px 16px}
+.nextrow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:10px}
+@media(max-width:600px){.nextrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+input[type=time]{color-scheme:dark}
+#onScreen .empty2{color:var(--mute);font-size:14px}
+.modes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.modes button{display:grid;gap:3px;text-align:left;white-space:normal;min-width:0;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:transparent;min-height:44px}
+.modes button[aria-pressed=true]{border-color:var(--accent);background:rgba(255,255,255,.04)}
+.modes em{font-style:normal;justify-self:start;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--accent);color:#fff}
+.modes small{font-weight:400}
+.devrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+@media(max-width:600px){.modes,.devrow{grid-template-columns:minmax(0,1fr)}}
+.video.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+button.golive{background:#d33;border-color:#d33;color:#fff;font-weight:700}
+button.golive.stop{background:#fff;color:#c62828;border:3px solid #e5383b;font-weight:800}
+button.stoptop{background:#e5383b;border:2px solid #fff;color:#fff;font-weight:800;min-height:40px;padding:6px 14px;border-radius:99px}
+.rotate{position:absolute;z-index:6;left:50%;top:8px;transform:translateX(-50%);width:max-content;max-width:92%;padding:3px 10px;border-radius:99px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;white-space:nowrap}
+.video.cam{aspect-ratio:16/9}
+body.touch-only .modes,body.touch-only #obsBox{display:none!important}
+@media (hover:none) and (pointer:coarse){.modes,#obsBox{display:none!important}}
+#elsewhere{padding:10px 12px;border-radius:10px;background:rgba(229,56,59,.12);border:1px solid var(--live);font-weight:600}   /* the exact shape that is sent (854x480, 16:9) */
+#camMsg.err{color:#ff8f7a}
+/* Phone: bigger checkboxes; during a class the timer, viewer count and Live badge stay in view. */
+input[type=checkbox]{width:24px;height:24px;margin:0 8px 0 0;vertical-align:middle}
+.phone-only,.tabbar{display:none}
+.camside{display:grid;gap:10px}
+/* ===== Phone mode: one part at a time, four big tabs at the bottom, no fine print ===== */
+@media(max-width:700px),(orientation:landscape) and (max-height:520px){
+  body{font-size:16px}
+  header{position:sticky;top:0;z-index:30;background:var(--bg);padding:10px 16px}
+  header small{display:none}
+  h1{font-size:20px}
+  main{grid-template-columns:minmax(0,1fr);padding:12px 12px 96px;gap:14px}
+  .col{display:contents}
+  .card{padding:14px}
+  .card h2{font-size:15px;color:var(--ink)}
+  .card>small,#chHint,#chPresets,.modes small,.setup summary small{display:none}
+  body:not(.locked) .tabbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--panel);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  .tabbar button{display:grid;gap:2px;justify-items:center;min-height:56px;border:0;background:transparent;color:var(--mute);font:600 13px Inter,sans-serif;border-radius:10px}
+  .tabbar button b{font-size:16px;line-height:1;min-width:20px;padding:1px 5px;border-radius:99px}
+  .tabbar button[aria-current=page]{color:var(--ink);background:rgba(255,255,255,.06)}
+  .tabbar button[data-go=live] b{color:var(--mute)}
+  body.is-live .tabbar button[data-go=live] b{color:var(--live)}
+  #qBadge.has{background:var(--accent);color:#fff;font-size:12px;padding:2px 6px}
+  body[data-tab=live] [data-tab]:not([data-tab=live]),
+  body[data-tab=questions] [data-tab]:not([data-tab=questions]),
+  body[data-tab=polls] [data-tab]:not([data-tab=polls]),
+  body[data-tab=more] [data-tab]:not([data-tab=more]){display:none!important}
+  .setup{margin:12px 12px 0}
+  .phone-only{display:block}
+  #prepCard .pform{display:none}
+  #prepCard.newopen .pform{display:grid;gap:12px}
+  #prepCard.newopen #btnNew{display:none}
+  .markrow{display:grid;grid-template-columns:minmax(0,1fr)}
+  #nextCard{order:-1!important}
+  #btnMark{min-height:52px;font-size:16px}
+  button.golive{min-height:52px;font-size:17px;width:100%}
+  footer{display:none}
+}
+/* ===== Rotation lock on, phone held sideways (html.turned, set by the motion sensor): the whole page is
+   turned a quarter so it reads the right way up; the sideways layout below is copied for it by script. ===== */
+html.turned,html.turned body{overflow:hidden;height:100%}
+html.turned body{position:fixed;top:0;left:0;margin:0;width:100dvh;height:100vw;transform-origin:0 0;overflow-y:auto;overscroll-behavior:contain}
+html.turn-l body{transform:translate(100vw,0) rotate(90deg)}
+html.turn-r body{transform:translate(0,100dvh) rotate(-90deg)}
+/* ===== Phone held sideways: tabs as a rail on the left, one-line top bar, camera big on the left ===== */
+@media (orientation:landscape) and (max-height:520px){
+  body{padding-left:calc(76px + env(safe-area-inset-left))}
+  body:not(.locked) .tabbar{top:0;bottom:0;right:auto;left:0;width:calc(76px + env(safe-area-inset-left));grid-template-columns:1fr;grid-auto-rows:minmax(0,1fr);border-top:0;border-right:1px solid var(--line);padding:6px 6px 6px calc(6px + env(safe-area-inset-left))}
+  .tabbar button{min-height:0;font-size:11px}
+  header{padding:6px 12px;gap:6px 12px}
+  header h1{font-size:17px}
+  .hstat{gap:8px}
+  .meta b{font-size:17px}
+  button.stoptop{min-height:34px;padding:4px 12px}
+  main{padding:8px 12px 12px calc(12px + env(safe-area-inset-right)) ;gap:10px}
+  .card{padding:10px 12px;gap:8px}
+  #goCard>h2{display:none}
+  #browserBox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start}
+  .video.cam{height:calc(100vh - 92px);height:calc(100dvh - 92px);width:auto;aspect-ratio:16/9;max-width:66vw}
+  .camside{align-content:start}
+  .devrow{grid-template-columns:minmax(0,1fr)}
+  .devrow label{font-size:13px}
+  .camside .acts{display:grid;gap:8px}
+  .camside .acts button{width:100%}
+  button.golive{min-height:56px}
+}
+@media(max-width:900px){body.is-live header{position:sticky;top:0;z-index:30;background:var(--bg);padding-top:10px;padding-bottom:10px}body.is-live header small{display:none}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;align-content:start}
+.card h2{display:flex;justify-content:space-between;gap:8px;margin:0}
+.video{position:relative;aspect-ratio:16/9;background:#0b0c0d;border-radius:10px;overflow:hidden}
+#playerDiv{position:absolute;inset:0;z-index:0;isolation:isolate}  /* the player stays on its own layer */
+#playerDiv video,#playerDiv canvas{width:100%;height:100%;object-fit:contain;display:block}
+.empty{position:absolute;z-index:5;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--mute);font-size:14px;pointer-events:none}
+.stats{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute)}
+.stats b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.side{display:grid;gap:20px;align-content:start}
+
+label{display:grid;gap:5px;font-size:13px;color:var(--mute)}
+input{font:15px Inter,sans-serif;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:#121416;color:var(--ink);min-height:44px;width:100%}
+input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.copy{display:flex;gap:8px}
+button{font:600 14px Inter,sans-serif;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:#2a2e32;color:var(--ink);cursor:pointer;white-space:nowrap}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0;font-size:14px}
+dt{color:var(--mute)}dd{margin:0}
+small{color:var(--mute);font-size:13px}
+a{color:var(--accent)}
+
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tabs button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+textarea,select{font:15px Inter,sans-serif;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:#121416;color:var(--ink);width:100%}
+textarea{min-height:92px;resize:vertical}
+select{min-height:44px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:600px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets button{min-height:36px;padding:6px 12px;font-weight:500;font-size:13px}
+.items,.qs{display:grid;gap:10px}
+.item{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px;background:#1a1d20}
+.item.live{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.item header,.q header{all:unset;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;justify-content:space-between}
+.item h3{font:600 15px Inter,sans-serif;margin:0}
+.tag{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:2px 8px}
+.tag.live{color:#fff;background:var(--accent);border-color:var(--accent)}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:13px}
+.bar i{grid-column:1/-1;height:6px;border-radius:3px;background:#2a2e32;overflow:hidden;display:block}
+.bar i b{display:block;height:100%;background:var(--accent)}
+.bar.ok span:first-child{color:var(--ok)}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.acts button{min-height:36px;padding:6px 12px;font-size:13px}
+.q{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:6px;background:#1a1d20}
+.q.featured{border-color:var(--ok)}
+.q p{margin:0}
+.err{color:#f2a3a4;font-size:13px;min-height:1em}
+.markrow{display:flex;gap:8px}
+.markrow button{flex:none}
+.sess{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px;background:#1a1d20}
+.chrow{display:grid;grid-template-columns:88px minmax(0,1fr) auto auto;gap:6px;align-items:center}
+.chrow input{min-height:38px;padding:6px 10px;font-size:14px}
+.chrow button{min-height:38px;padding:6px 12px;font-size:13px}
+@media(max-width:600px){.chrow{grid-template-columns:76px minmax(0,1fr)}}
+.rec video{width:100%;max-height:240px;background:#000;border-radius:8px}
+.recrow{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end}
+.recrow label{flex:1 1 180px}
+.switch{display:flex!important;align-items:center;gap:8px;color:var(--ink)!important;font-size:14px!important;flex:0 0 auto!important;min-height:44px}
+.switch input{width:20px;height:20px;min-height:0;accent-color:var(--accent)}
+input[type=date]{color-scheme:dark}
+.tag.ok{color:#fff;background:var(--ok);border-color:var(--ok)}
+footer{padding:0 max(3vw,16px) 28px;color:var(--mute);font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="classTitle">{{TITLE}}</h1>
+    <small>{{s.hostStudio}} <span id="envTag"></span></small>
+  </div>
+  <div class="hstat">
+    <span class="meta" id="liveMeta" hidden><b id="timer">0:00</b><span id="watching"></span></span>
+    <button type="button" id="btnStopTop" class="stoptop" hidden>{{s.stopLive}}</button>
+    <span class="pill" id="statePill"><span class="dot"></span><span id="stateText">{{s.notLiveYet}}</span></span>
+  </div>
+</header>
+
+<details class="setup" id="setup" data-tab="more">
+  <summary><span>{{s.links}}</span><small>{{s.linksHint}}</small></summary>
+  <div class="setupgrid">
+    <section class="card">
+      <h2>{{s.viewerPage}}</h2>
+      <label>{{s.classTitle}}
+        <input id="titleIn" maxlength="80">
+      </label>
+      <label>{{s.viewerLink}}
+        <span class="copy"><input id="viewerLink" readonly><button data-copy="viewerLink">{{s.copy}}</button></span>
+      </label>
+      <a id="openViewer" href="#" target="_blank" rel="noopener">{{s.openViewer}}</a>
+    </section>
+    <section class="card needkey">
+      <h2>{{s.privateLink}}</h2>
+      <small>{{s.privateLinkHint}}</small>
+      <label>{{s.studioLink}}
+        <span class="copy"><input id="studioLink" readonly><button data-copy="studioLink">{{s.copy}}</button></span>
+      </label>
+      <button id="btnLock" type="button" style="justify-self:start">{{s.lockDevice}}</button>
+    </section>
+  </div>
+</details>
+
+<main>
+  <div class="col">
+    <section class="card needkey" id="goCard" data-tab="live">
+      <h2><span>{{s.goLive}}</span><span id="goState"></span></h2>
+      <div class="modes" role="group" aria-label="{{s.howGoLive}}">
+        <button type="button" data-mode="browser" aria-pressed="true"><b>{{s.fromBrowser}}</b><em>{{s.easiest}}</em><small>{{s.fromBrowserHint}}</small></button>
+        <button type="button" data-mode="obs" aria-pressed="false"><b>{{s.withObs}}</b><small>{{s.withObsHint}}</small></button>
+      </div>
+      <div id="elsewhere" hidden>{{s.elsewhere}}</div>
+      <div id="browserBox">
+        <div class="video cam"><video id="camPreview" autoplay muted playsinline></video><div class="rotate" id="rotateTip" hidden></div><div class="empty" id="camEmpty">{{s.camEmpty}}</div></div>
+        <div class="camside">
+        <div class="devrow" id="devRow" hidden>
+          <label>{{s.camera}} <select id="camSel"></select></label>
+          <label>{{s.microphone}} <select id="micSel"></select></label>
+        </div>
+        <div class="acts">
+          <button type="button" id="btnCam" class="on">{{s.turnOnCamera}}</button>
+          <button type="button" id="btnGo" class="golive" hidden>{{s.goLive}}</button>
+        </div>
+        <small id="camMsg"></small>
+        </div>
+      </div>
+      <div id="obsBox" hidden>
+        <div class="video"><div id="playerDiv"></div><div class="empty" id="playerEmpty">{{s.obsEmpty}}</div></div>
+        <small>{{OBS_IMPORT_HTML}}</small>
+        <small>{{s.obsByHand}}</small>
+        <label>{{s.server}}
+          <span class="copy"><input id="obsServer" readonly><button data-copy="obsServer">{{s.copy}}</button></span>
+        </label>
+        <label>{{s.streamKey}}
+          <span class="copy"><input id="obsKey" readonly><button data-copy="obsKey">{{s.copy}}</button></span>
+        </label>
+      </div>
+    </section>
+    <section class="card needkey" id="qCard" data-tab="questions">
+      <h2><span>{{s.questionsTitle}}</span><span id="qCount"></span></h2>
+      <div class="qs" id="qs"></div>
+    </section>
+  </div>
+
+  <div class="col" id="rightCol">
+    <section class="card" id="keyCard" hidden>
+      <h2><span>{{s.unlockTitle}}</span><span id="ixState"></span></h2>
+      <div id="keyRow" class="grid2">
+        <label>{{s.hostKey}}
+          <input id="hostKey" type="password" autocomplete="off">
+        </label>
+        <div style="align-self:end"><button id="btnKey" class="on">{{s.unlock}}</button></div>
+      </div>
+      <small>{{s.unlockTip}}</small>
+    </section>
+
+    <section class="card needkey" id="nowCard" data-tab="live">
+      <h2><span>{{s.onScreenNow}}</span><span id="ixState2"></span></h2>
+      <div id="onScreen"></div>
+      <div class="markrow"><input id="chTitle" maxlength="80" placeholder="{{PH_CHAPTER}}"><button id="btnMark" class="on">{{s.markMoment}}</button></div>
+      <div class="presets" id="chPresets"></div>
+      <small id="chHint">{{s.chHint}}</small>
+    </section>
+
+    <section class="card needkey" id="nextCard" data-tab="more">
+      <h2><span>{{s.nextClass}}</span><span id="nextState"></span></h2>
+      <div class="nextrow">
+        <label>{{s.date}} <input id="nextDate" type="date"></label>
+        <label>{{s.start}} <input id="nextTime" type="time" step="300"></label>
+        <label>{{s.length}} <select id="nextLen"><option value="60">{{s.len60}}</option><option value="90" selected>{{s.len90}}</option><option value="120">{{s.len120}}</option><option value="150">{{s.len150}}</option><option value="180">{{s.len180}}</option></select></label>
+      </div>
+      <label>{{s.whatCook}}
+        <input id="nextNote" maxlength="120" placeholder="{{PH_NEXTNOTE}}">
+      </label>
+      <div class="acts"><button id="btnNext" class="on">{{s.saveNext}}</button><button id="btnNextClear">{{s.clear}}</button></div>
+      <small id="nextHint">{{s.nextHintNone}}</small>
+    </section>
+
+    <section class="card needkey" id="prepCard" data-tab="polls">
+      <h2><span>{{s.prepTitle}}</span></h2>
+      <button type="button" id="btnNew" class="phone-only on">{{s.newItem}}</button>
+      <div class="pform">
+      <div class="tabs" role="group" aria-label="Type">
+        <button data-type="poll" aria-pressed="true">{{s.typePoll}}</button>
+        <button data-type="quiz" aria-pressed="false">{{s.typeQuiz}}</button>
+        <button data-type="rating" aria-pressed="false">{{s.typeRating}}</button>
+        <button data-type="card" aria-pressed="false">{{s.typeCard}}</button>
+      </div>
+      <div class="presets" id="presets"></div>
+      <label>{{s.qTitle}}
+        <input id="ixTitle" maxlength="140">
+      </label>
+      <label id="ixOptsWrap">{{s.answers}}
+        <textarea id="ixOpts" maxlength="700"></textarea>
+      </label>
+      <label id="ixCorrectWrap" hidden>{{s.rightAnswer}}
+        <select id="ixCorrect"></select>
+      </label>
+      <label id="ixBodyWrap" hidden>{{s.cardText}}
+        <textarea id="ixText" maxlength="1200"></textarea>
+      </label>
+      <div class="acts">
+        <button id="btnShowNow" class="on">{{s.showNow}}</button>
+        <button id="btnSave">{{s.saveLater}}</button>
+      </div>
+      <div class="err" id="ixErr"></div>
+      </div>
+      <h2 style="margin-top:6px">{{s.readyToShow}}</h2>
+      <div class="items" id="items"></div>
+    </section>
+  </div>
+
+  <section class="card needkey wide" data-tab="more">
+    <h2><span>{{s.chaptersTitle}}</span><span id="chState"></span></h2>
+    <div class="items" id="chapters"></div>
+  </section>
+  <section class="card needkey wide" data-tab="more">
+    <h2><span>{{s.recordings}}</span><span id="recState"></span></h2>
+    <small>{{s.recordingsHint}}</small>
+    <div class="items" id="recs"></div>
+    <button id="btnRecs" type="button" style="justify-self:start">{{s.checkRecs}}</button>
+  </section>
+</main>
+<nav class="tabbar" aria-label="{{s.sections}}">
+  <button type="button" data-go="live" aria-current="page"><b>●</b>{{s.tabLive}}</button>
+  <button type="button" data-go="questions"><b id="qBadge">0</b>{{s.tabQuestions}}</button>
+  <button type="button" data-go="polls"><b>▤</b>{{s.tabPolls}}</button>
+  <button type="button" data-go="more"><b>⋯</b>{{s.tabMore}}</button>
+</nav>
+<footer>{{s.footer}}</footer>
+
+<script src="https://demo.nanocosmos.de/nanoplayer/api/release/nanoplayer.5.min.js"></script>
+<script>
+/* Studio texts in the class language (assets/i18n/<lang>.json, "studio"); English fills any gaps. */
+const S = {{S_JSON}};
+/* This template's settings for the shared parts (template.json, "page"). */
+const PAGE = {{PAGE_JSON}};
+const LOC = {{LOCALE_JS}};
+const tr = (k, o) => String(S[k] == null ? k : S[k]).replace(/\{(\w+)\}/g, (m, n) => (o && n in o ? o[n] : m));
+const plural = (k, n, o) => { const f = S[k] || {}; let c = "other"; try { c = new Intl.PluralRules(LOC).select(n); } catch (e) {} return String(f[c] || f.other || "").replace(/\{(\w+)\}/g, (m, x) => (x === "n" ? n : o && x in o ? o[x] : m)); };
+{
+/* ---------- Settings you can change ---------- */
+const CONFIG = {
+  title: {{TITLE_JS}},
+  env: "{{ENV}}",            
+  streamName: "{{STREAM_NAME}}", // the class stream; ?stream= overrides it
+  viewerPage: "class.html",  // file name of the viewer page, next to this one
+  viewerUrl: "{{VIEWER_URL}}", // full address of the viewer page when it is hosted elsewhere ("" = next to this one)
+  api: "",                   // interaction server; "" = the site this page is served from
+  bintuApi: "{{BINTU_API}}",   // nanocosmos API of the account that made the stream ("" = the env default)
+  ingestUrl: "{{INGEST_URL}}"  // OBS server, exactly as the stream record gives it ("" = the env default)
+};
+/* --------------------------------------------- */
+/* Server environment. */
+const ENVS = {
+  production: { api: "https://bintu.nanocosmos.de", ingestUrl: "rtmp://bintu-stream.nanocosmos.de:1935/live" }
+};
+
+const qs = new URLSearchParams(location.search);
+const envName = ENVS[qs.get("env")] ? qs.get("env") : (ENVS[CONFIG.env] ? CONFIG.env : "production");
+const ENV = Object.assign({}, ENVS[envName],
+  CONFIG.bintuApi && !qs.get("env") ? { api: CONFIG.bintuApi } : {},
+  CONFIG.ingestUrl && !qs.get("env") ? { ingestUrl: CONFIG.ingestUrl } : {});
+/* Poll, quiz, card and chapter presets in the class language (viewers see them). */
+const P = {{PRESETS_JSON}};
+const $ = (id) => document.getElementById(id);
+const streamName = (qs.get("stream") || CONFIG.streamName).trim();
+const st = { player: null, live: false, muted: true, poll: null };
+
+function show(id, v) { if (!$(id)) return; $(id).textContent = (v === undefined || v === null || v === "" || Number.isNaN(v)) ? "–" : v; }
+function setState(text, live) { $("stateText").textContent = text; $("statePill").className = "pill" + (live ? " live" : ""); }
+
+$("titleIn").value = qs.get("title") || CONFIG.title;
+if (envName !== "production") $("envTag").textContent = tr("serverEnv", { env: envName });
+
+function updateViewerLink() {
+  const p = new URLSearchParams();
+  const base = CONFIG.viewerUrl || CONFIG.viewerPage;
+  if (streamName !== CONFIG.streamName) p.set("stream", streamName);
+  if (envName !== CONFIG.env) p.set("env", envName);
+  const apiParam = qs.get("api") || CONFIG.api;
+  if (apiParam) p.set("api", apiParam);
+  const t = $("titleIn").value.trim();
+  if (t && t !== CONFIG.title) p.set("title", t);
+  const q = p.toString();
+  const url = new URL(base + (q ? "?" + q : ""), location.href).href;
+  $("viewerLink").value = url;
+  $("openViewer").href = url;
+  $("classTitle").textContent = t || CONFIG.title;
+  document.title = (t || CONFIG.title) + " · Host";
+}
+$("titleIn").addEventListener("input", updateViewerLink);
+updateViewerLink();
+$("obsServer").value = ENV.ingestUrl;
+$("obsKey").value = streamName;
+
+document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", async () => {
+  const inp = $(b.dataset.copy);
+  try { await navigator.clipboard.writeText(inp.value); b.textContent = S.copied; }
+  catch (e) { inp.select(); b.textContent = "Ctrl+C"; }
+  setTimeout(() => { b.textContent = S.copy; }, 1600);
+}));
+
+/* Play by stream name. */
+function playerSource(name) {
+  if (envName === "production") {
+    return { defaults: { service: "bintu" }, general: { serverDomain: "bintu-play.nanocosmos.de" },
+             entries: [{ h5live: { rtmp: { streamname: name }, security: {} } }] };
+  }
+  return { group: { id: name, apiurl: ENV.api, security: {} } };
+}
+
+/* ----- Watch the stream state (keyless, every 5 s) ----- */
+async function checkState() {
+  if (document.hidden) return;
+  try {
+    const r = await fetch(ENV.api + "/stream/" + encodeURIComponent(streamName) + "?profile=player");
+    if (r.status === 404) { setState(S.streamNotFound); return; }
+    if (!r.ok) return;
+    const j = await r.json();
+    const live = j.state === "live";
+    if (live) noteSession(j);
+    const ing = j.ingested_at ? Date.parse(j.ingested_at) : NaN;
+    if (Number.isFinite(ing) && ing !== st.lastSession) { st.lastSession = ing; if (typeof loadChapters === "function") loadChapters(); }
+    const away = live && !go.live;
+    $("elsewhere").hidden = !away; $("browserBox").style.display = away && go.mode === "browser" ? "none" : "";
+    if (live && !st.live) { st.live = true; setState(S.live, true); liveUi(true); if (go.mode === "obs") startPlayer(); if (typeof loadChapters === "function") loadChapters(); }
+    if (!live && st.live) { st.live = false; setState(j.state === "ended" ? S.ended : S.notLiveYet); liveUi(false); stopPlayer(); clearScreen(); if (typeof loadRecs === "function") setTimeout(loadRecs, 120000); }
+    if (!live && !st.live) setState(j.state === "ended" ? S.ended : S.notLiveYet);
+  } catch (e) {}
+}
+/* The class session starts when the stream starts ingesting: chapter times count from there. */
+function noteSession(j) {
+  const key = "cc-session-" + streamName;
+  let t = j && j.ingested_at ? Date.parse(j.ingested_at) : NaN;
+  if (!Number.isFinite(t)) {
+    try { const old = Number(localStorage.getItem(key)); if (old && Date.now() - old < 6 * 3600000) t = old; } catch (e) {}
+    if (!Number.isFinite(t)) t = st.session || Date.now();
+  }
+  st.session = t;
+  try { localStorage.setItem(key, String(t)); } catch (e) {}
+}
+/* Live: timer and viewer count in the header, "On screen now" first, setup folded away. */
+function liveUi(on) {
+  document.body.classList.toggle("is-live", on);
+  $("liveMeta").hidden = !on;
+  if (on) { try { localStorage.setItem("cc-been-live", "1"); } catch (e) {} $("setup").open = false; }
+}
+setInterval(() => {
+  if (!st.live || !st.session) return;
+  const s = Math.max(0, Math.floor((Date.now() - st.session) / 1000));
+  $("timer").textContent = Math.floor(s / 3600) + ":" + String(Math.floor((s % 3600) / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+}, 1000);
+/* Setup stays open until the first time you are live. */
+try { if (!localStorage.getItem("cc-been-live")) $("setup").open = true; } catch (e) { $("setup").open = true; }
+/* When the class ends, nothing from it stays on viewers' screens. */
+function clearScreen() {
+  if (!ix.key || !ix.data) return;
+  if (ix.data.live) act("/api/host/live", { item: null });
+  if (ix.data.featured) act("/api/host/question", { id: ix.data.featured, action: "unfeature" });
+}
+checkState();
+st.poll = setInterval(checkState, 5000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkState(); });
+
+/* ----- Phone mode: one tab at a time ----- */
+function showTab(t) {
+  document.body.dataset.tab = t;
+  document.querySelectorAll(".tabbar button").forEach((b) => { if (b.dataset.go === t) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  try { sessionStorage.setItem("cc-tab", t); } catch (e) {}
+  scrollTo(0, 0);
+}
+document.querySelectorAll(".tabbar button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.go)));
+{ let t = "live"; try { t = sessionStorage.getItem("cc-tab") || "live"; } catch (e) {} showTab(t); }
+$("btnNew").addEventListener("click", () => $("prepCard").classList.add("newopen"));
+/* after "Show to viewers now" or "Save for later" the form folds away again on the phone */
+["btnShowNow", "btnSave"].forEach((id) => $(id).addEventListener("click", () => setTimeout(() => { if (!$("ixErr").textContent) $("prepCard").classList.remove("newopen"); }, 600)));
+
+/*@part studio-golive*/
+/* ===================== Interaction controls ===================== */
+const API = (qs.get("api") || CONFIG.api || "").replace(/\/$/, "");
+const room = streamName;
+const ix = { type: "poll", key: "", data: null, timer: null };
+try { ix.key = localStorage.getItem("cc-host-key") || ""; } catch (e) {}
+
+const PRESETS = P;
+
+function apiCall(path, opts) {
+  opts = opts || {};
+  const headers = { "content-type": "application/json" };
+  if (path.startsWith("/api/host/")) headers["x-host-key"] = ix.key;
+  const url = API + path + (opts.query ? "?" + new URLSearchParams(opts.query) : "");
+  return fetch(url, { method: opts.body ? "POST" : "GET", headers, body: opts.body ? JSON.stringify(opts.body) : undefined })
+    .then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(j.error || ("HTTP " + r.status)); e.status = r.status; throw e; } return j; });
+}
+function ixErr(t) { $("ixErr").textContent = t || ""; }
+
+function setType(t) {
+  ix.type = t;
+  document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.type === t)));
+  $("ixOptsWrap").hidden = !(t === "poll" || t === "quiz");
+  $("ixCorrectWrap").hidden = t !== "quiz";
+  $("ixBodyWrap").hidden = t !== "card";
+  $("ixTitle").placeholder = P.placeholders[t] || "";
+  const box = $("presets"); box.textContent = "";
+  PRESETS[t].forEach((p) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = p[0];
+    b.addEventListener("click", () => {
+      $("ixTitle").value = p[0];
+      if (t === "poll" || t === "quiz") $("ixOpts").value = p[1].join("\n");
+      if (t === "card") $("ixText").value = p[2];
+      syncCorrect(); if (t === "quiz") $("ixCorrect").value = String(p[2]);
+    });
+    box.appendChild(b);
+  });
+  syncCorrect();
+}
+function optsList() { return $("ixOpts").value.split("\n").map((x) => x.trim()).filter(Boolean); }
+function syncCorrect() {
+  const sel = $("ixCorrect"), keep = sel.value;
+  sel.textContent = "";
+  optsList().forEach((o, i) => { const op = document.createElement("option"); op.value = String(i); op.textContent = o; sel.appendChild(op); });
+  if (keep && Number(keep) < sel.options.length) sel.value = keep;
+}
+document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => setType(b.dataset.type)));
+$("ixOpts").addEventListener("input", syncCorrect);
+
+async function createItem(showNow) {
+  ixErr("");
+  const body = { room, type: ix.type, title: $("ixTitle").value.trim() };
+  if (ix.type === "poll" || ix.type === "quiz") body.options = optsList();
+  if (ix.type === "quiz") body.correct = Number($("ixCorrect").value);
+  if (ix.type === "card") body.body = $("ixText").value;
+  try {
+    const r = await apiCall("/api/host/item", { body });
+    if (showNow) await apiCall("/api/host/live", { body: { room, item: r.id } });
+    $("ixTitle").value = ""; $("ixOpts").value = ""; $("ixText").value = ""; syncCorrect();
+    refresh();
+  } catch (e) { ixErr(e.message); }
+}
+$("btnShowNow").addEventListener("click", () => createItem(true));
+$("btnSave").addEventListener("click", () => createItem(false));
+
+function act(path, body) { ixErr(""); return apiCall(path, { body: Object.assign({ room }, body) }).then(refresh).catch((e) => ixErr(e.message)); }
+
+const TYPE_LABEL = { poll: S.kindPoll, quiz: S.kindQuiz, rating: S.kindRating, card: S.kindCard };
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function btn(label, fn, primary) { const b = el("button", primary ? "on" : "", label); b.type = "button"; b.addEventListener("click", fn); return b; }
+
+function renderBars(item) {
+  const wrap = el("div");
+  const total = item.total || 0;
+  const labels = item.type === "rating" ? [1, 2, 3, 4, 5].map((n) => plural("starCount", n)) : item.options;
+  labels.forEach((lab, i) => {
+    const n = (item.counts && item.counts[i]) || 0, pct = total ? Math.round((n / total) * 100) : 0;
+    const row = el("div", "bar" + (item.type === "quiz" && item.correct === i ? " ok" : ""));
+    row.append(el("span", "", lab + (item.type === "quiz" && item.correct === i ? " " + S.rightMark : "")), el("span", "", n + " · " + pct + "%"));
+    const track = el("i"), fill = el("b"); fill.style.width = pct + "%"; track.appendChild(fill); row.appendChild(track);
+    wrap.appendChild(row);
+  });
+  if (item.type === "rating" && total) {
+    let sum = 0; for (let i = 0; i < 5; i++) sum += (i + 1) * ((item.counts && item.counts[i]) || 0);
+    wrap.appendChild(el("small", "", plural("avgVotes", total, { avg: (sum / total).toLocaleString(LOC, { maximumFractionDigits: 1, minimumFractionDigits: 1 }) })));
+  } else if (item.type !== "card") wrap.appendChild(el("small", "", plural("voteCount", total)));
+  return wrap;
+}
+
+function render(d) {
+  const box = $("items"); box.textContent = "";
+  const now = $("onScreen"); now.textContent = "";
+  const rest = d.items.filter((it) => it.id !== d.live);
+  if (!rest.length) box.appendChild(el("small", "", S.nothingReady));
+  if (d.live && !st.live) now.appendChild(el("p", "empty2", S.readyForStart));
+  if (!d.live) now.appendChild(el("p", "empty2", st.live ? S.nothingOnScreenLive : S.nothingOnScreen));
+  $("watching").textContent = st.live ? plural("watching", d.watching || 0) : "";
+  d.items.forEach((it) => {
+    const isLive = d.live === it.id;
+    const card = el("article", "item" + (isLive ? " live" : ""));
+    const head = el("header");
+    head.append(el("h3", "", it.title));
+    const tags = el("span");
+    tags.append(el("span", "tag", TYPE_LABEL[it.type]), document.createTextNode(" "),
+      el("span", "tag" + (isLive ? " live" : ""), isLive ? (it.state === "live" ? S.tagVoting : it.state === "revealed" ? S.tagRevealed : S.tagOnScreen) : it.state === "draft" ? S.tagSaved : S.tagDone));
+    head.appendChild(tags);
+    card.appendChild(head);
+    if (it.type === "card" && it.body) card.appendChild(el("small", "", it.body.split("\n").join(" · ")));
+    if (it.type !== "card") card.appendChild(renderBars(it));
+    const acts = el("div", "acts");
+    if (!isLive) acts.appendChild(btn(it.state === "draft" ? S.showToViewers : S.showAgain, () => act("/api/host/live", { item: it.id }), true));
+    if (isLive && it.state === "live" && it.type !== "card") acts.appendChild(btn(S.closeVoting, () => act("/api/host/close", { item: it.id })));
+    if (isLive && it.type === "quiz" && it.state !== "revealed") acts.appendChild(btn(S.reveal, () => act("/api/host/reveal", { item: it.id }), true));
+    if (isLive) acts.appendChild(btn(S.removeFromScreen, () => act("/api/host/live", { item: null })));
+    acts.appendChild(btn(S.delete, () => act("/api/host/delete", { item: it.id })));
+    card.appendChild(acts);
+    (isLive ? now : box).appendChild(card);
+  });
+
+  const qbox = $("qs"); qbox.textContent = "";
+  const open = d.questions.filter((q) => q.state === "new" || q.state === "featured");
+  $("qCount").textContent = open.length ? plural("openCount", open.length) : "";
+  $("qBadge").textContent = String(open.length); $("qBadge").classList.toggle("has", open.length > 0);
+  if (!open.length) qbox.appendChild(el("small", "", S.noQuestions));
+  open.forEach((q) => {
+    const c = el("article", "q" + (q.state === "featured" ? " featured" : ""));
+    const h = el("header");
+    h.append(el("strong", "", q.name || S.viewer), el("small", "", new Date(q.created).toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit" })));
+    c.append(h, el("p", "", q.text));
+    const a = el("div", "acts");
+    if (q.state === "featured") a.appendChild(btn(S.stopShowing, () => act("/api/host/question", { id: q.id, action: "unfeature" })));
+    else a.appendChild(btn(S.showOnScreen, () => act("/api/host/question", { id: q.id, action: "feature" }), true));
+    a.append(btn(S.answered, () => act("/api/host/question", { id: q.id, action: "answered" })), btn(S.hide, () => act("/api/host/question", { id: q.id, action: "hide" })));
+    c.appendChild(a);
+    qbox.appendChild(c);
+  });
+}
+
+async function refresh() {
+  if (document.hidden && ix.data) return;
+  try {
+    const d = await apiCall("/api/host/overview", { query: { room } });
+    ix.data = d; $("ixState").textContent = ""; $("ixState2").textContent = ""; render(d);
+    if (!ix.nextLoaded && d.settings) { ix.nextLoaded = true; fillNext(d.settings); }
+  } catch (e) {
+    if (e.status === 401) { lockControls(S.wrongKey); return; }
+    $("ixState2").textContent = S.noServer;
+  }
+}
+function lockControls(msg) {
+  clearInterval(ix.timer); ix.timer = null;
+  $("setup").open = false;                 // the unlock box comes first
+  document.body.classList.add("locked"); $("keyCard").hidden = false;
+  $("ixState").textContent = msg || "";
+}
+function unlock() {
+  document.body.classList.remove("locked"); $("keyCard").hidden = true; $("ixState").textContent = "";
+  try { if (!localStorage.getItem("cc-been-live") && !st.live) $("setup").open = true; } catch (e) {}
+  $("studioLink").value = location.origin + location.pathname + "#key=" + encodeURIComponent(ix.key);
+  setType(ix.type); refresh(); loadChapters(); loadRecs();
+  clearInterval(ix.timer); ix.timer = setInterval(refresh, 2500);
+}
+/*@part studio-records*/
+
+addEventListener("pagehide", () => { if (st.player) try { st.player.destroy(); } catch (e) {} });
+}
+</script>
+</body>
+</html>

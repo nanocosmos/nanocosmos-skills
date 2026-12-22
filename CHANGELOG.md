@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-22 sync
+
+- New skill `live-events` 1.1.1 — guided setup of a complete interactive live
+  event from templates (cooking class, webinar or talk, wedding or family
+  celebration), for hosts without a technical background: a viewer page with
+  live video, optional captions and translations, polls, questions, countdown
+  and recordings with chapters, and a private studio to go live from the
+  browser or OBS. Video runs on nanocosmos through the nanocosmos connector;
+  the page runs on Cloudflare's free plan, or on your own computer or server.
+
 ## 2026-10-29 sync
 
 - `nanostudio` 1.0.3 → 1.1.0 — new `references/chroma-api.md`: automating a

@@ -1,0 +1,37 @@
+{
+  "name": "webinar",
+  "title": "Live Webinar",
+  "defaultTitle": "Live Webinar",
+  "accent": "#2a7de8",
+  "fallbackSlug": "webinar",
+  "fallbackName": "Webinar",
+  "obsSlides": true,
+  "summary": "Webinar, talk or product demo: screen share, Q&A with upvotes and moderation, agenda and speakers, call-to-action button, polls.",
+  "page": {
+    "key": "wb-",
+    "screenShare": true,
+    "desktopHD": true,
+    "chaptersPath": "/api/chapters",
+    "lengths": [
+      30,
+      45,
+      60,
+      90,
+      120,
+      150,
+      180
+    ],
+    "defaultLength": 60,
+    "ccLangKey": "wb-cc-lang",
+    "overlays": [
+      "cc",
+      "banner"
+    ],
+    "ics": {
+      "id": "live-webinar",
+      "alarm": "-PT15M",
+      "file": "webinar",
+      "minutes": 60
+    }
+  }
+}

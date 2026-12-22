@@ -25,6 +25,7 @@ With the skills installed you can ask things like:
 - *"What was our buffering ratio last night, per stream and per country?"*
 - *"How do I set up nanoStudio Chroma for three branded outputs from one green-screen feed?"*
 - *"Build me a dark, broadcast-style control panel for this player page."*
+- *"I want to stream my cooking class live, with a page for my viewers. Set it up with me."*
 
 What the skills are **not**: a support channel, and not a replacement for the
 [documentation](https://docs.nanocosmos.net). They are made for nanocosmos
@@ -45,11 +46,12 @@ checks or platform-side monitoring, the skills say so and point you to
 | [`nanostream-development`](skills/nanocosmos/nanostream-development/) | developers / integrators | Ingest with ffmpeg/OBS (RTMP/SRT), playback paths (JS player, iframe, emulated MP4/M3U8, RTMP pull), nanoPlayer 5 configuration with **verified** parameter values, JWT-secure playback, ABR groups, ready-to-fork player pages |
 | [`nanostudio`](skills/nanocosmos/nanostudio/) | producers / operators | The real-time production tools product line. **nanoStudio Chroma**: server-side chroma-key and multi-brand compositing — one green-screen feed in, multiple branded streams out to nanoStream and global destinations. More production tools (audio/video improvement, denoising) are planned |
 | [`nanostream-diagnostics`](skills/nanocosmos/nanostream-diagnostics/) | anyone operating streams | Self-serve troubleshooting with your own organisation's API key: is the stream really live, GOP/keyframe measurement (the top cause of slow starts), stream architecture resolution, token validation, plus 30+ troubleshooting references (ingest, playback, quality, latency, errors, captions, recording) |
+| [`live-events`](skills/nanocosmos/live-events/) | hosts without a technical background | A complete interactive live event, set up step by step in a conversation, from templates: cooking class, webinar or talk, wedding or family celebration. A viewer page (live video, optional captions and translations, polls, questions, countdown, recordings with chapters) and a private studio to go live from the browser or OBS. Needs the nanocosmos connector and a free Cloudflare account |
 | [`dark-neutral-studio`](skills/nanocosmos/dark-neutral-studio/) | frontend developers | A complete portable dark-UI design system for AV/broadcast tooling — tokens, CSS, layout, status semantics; pairs with the `nanostream-development` player pages |
 
 ## Install
 
-Pick one route per machine — they all deliver the same five skills, and two
+Pick one route per machine — they all deliver the same six skills, and two
 routes side by side would load every skill twice.
 
 | Route | Best for | Invocation | Update |
@@ -62,7 +64,7 @@ routes side by side would load every skill twice.
 
 ### 1. Claude Code plugin (recommended)
 
-One install, all five skills, updated together:
+One install, all six skills, updated together:
 
 ```bash
 claude plugin marketplace add nanocosmos/nanocosmos-skills
