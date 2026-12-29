@@ -41,8 +41,10 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const API = process.env.BINTU_API || "https://bintu.nanostream.cloud";
-const CTS = process.env.BINTU_TOKEN_SERVICE || "https://token.nanostream.cloud/bintu/token";
+// Hosts: readonly_orgs.sh sources env.sh, which exports BINTU_API_URL and CTS_API_URL
+// (the standard hosts unless the .env or the environment names others).
+const API = (process.env.BINTU_API_URL || "https://bintu.nanostream.cloud").replace(/\/+$/, "");
+const CTS = (process.env.CTS_API_URL || "https://token.nanostream.cloud").replace(/\/+$/, "") + "/bintu/token";
 
 async function call(url, headers, body) {
   const r = await fetch(url, {

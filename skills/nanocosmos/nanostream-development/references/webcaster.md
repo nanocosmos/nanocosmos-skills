@@ -1,10 +1,104 @@
 # nanoStream Webcaster — details and recipes
 
-Details for building Webcaster (browser ingest) pages. The staged build (simple page → metrics →
-quality selection → quality indicators) and the rules every page needs are in `SKILL.md`,
+Details for building Webcaster (browser ingest) pages: the staged build (simple page → metrics →
+quality selection → quality indicators) and recipes. The rules every page needs are in `SKILL.md`,
 "Browser ingest with nanoStream Webcaster". Docs:
-https://docs.nanocosmos.net/docs/webrtc/nanostream_webrtc_getting_started and the class
-reference https://nanocosmos.github.io/webcaster/docs/.
+https://docs.nanocosmos.net/docs/webrtc/nanostream_webrtc_introduction (getting started),
+https://docs.nanocosmos.net/docs/webcaster/guides (input sources, device selection, quality,
+reconnect, stats) and the class reference https://nanocosmos.github.io/webcaster/docs/.
+
+## Build it step by step
+
+Build a Webcaster page in four stages. Each stage is a working page; deliver stage 1 first and add
+the next stage only when it is asked for (or when the user asked for the full page). Test each
+stage live (Go live, play the stream, Stop) before adding the next.
+
+**Keep one resolution for the whole stream: 640×480, at most 800 kbit/s.** A browser's WebRTC
+encoder lowers or raises the sent resolution on its own, in the middle of the stream, when
+bandwidth or CPU runs short. Streams that keep one resolution transcode and play most reliably;
+640×480 at 800 kbit/s lowers the risk of a switch, it does not rule it out. That is the fixed
+setting of stages 1 and 2 and the default of stage 3.
+
+### 1. Simple Webcaster — 640×480, 800 kbit/s
+
+Preview, Go live, Stop, a state line. Stream name from `?stream=` (a stream created in bintu, see
+above; or let the page create it, `references/webcaster.md`).
+
+```js
+const { Webcaster, HelperUtils } = window.WebcasterApiV6;
+const streamName = new URLSearchParams(location.search).get("stream"); // the ingest stream name from bintu
+
+const client = new Webcaster({
+  streamName,                                   // required at construction
+  inputCfg: {
+    mediaStreamCfg: { resolution: [640, 480], maxFramerate: 30 },
+    broadcastCfg: {
+      maxVideoBitrateBps: HelperUtils.kbps(800),
+      maxAudioBitrateBps: HelperUtils.kbps(64),
+      maxEncodingFramerate: 30,
+    },
+  },
+  reconnect: true,
+  previewVideoElId: "preview",                  // <video id="preview" autoplay muted playsinline>
+});
+client.onConnectionStateChange = (state) => showState(state);   // "connecting" | "connected" | "failed" …
+client.onError = (err) => showError(err);
+
+await client.setup();          // opens the camera; set all handlers before this
+await client.startPreview();
+// Go live:  await client.startBroadcast();
+// Stop:     await client.stopBroadcast();      // takes about a second; disable the button meanwhile
+addEventListener("pagehide", () => client.stopBroadcast());
+```
+
+Rules every stage needs (`connected` is not proof, 409, transcoding ingest host, camera errors,
+Safari): `SKILL.md`, "Browser ingest with nanoStream Webcaster".
+
+### 2. Minor metrics — RTT at least
+
+Show RTT, sent bitrate and sent resolution, from `onMetrics` (set before `setup()`):
+
+```js
+client.onMetrics = (m) => {
+  const s = m.rtcstats;                         // values can be NaN/undefined at first: show "–"
+  show("rtt", s.connection.rtt.value, "ms");
+  show("bitrate", s.video.bitrate.value, "kbit/s");
+  show("res", `${s.video.width.value}×${s.video.height.value}`);
+};
+```
+
+### 3. User-selectable quality
+
+A dropdown with presets; 640×480 / 800 kbit/s stays the default and first entry:
+
+| Preset | `resolution` | `maxVideoBitrateBps` |
+|---|---|---|
+| Standard (default) | `[640, 480]` | `kbps(800)` |
+| HD 540p | `[960, 540]` | `kbps(1200)` |
+| HD 720p | `[1280, 720]` | `kbps(1500)` |
+
+- The config is fixed at construction: a new preset means `dispose(true)` + a new `Webcaster` +
+  `setup()` / `startPreview()`. Disable the dropdown while live.
+- `resolution` is an *ideal* value — show what the camera really delivers
+  (`client.getMediaStreamSettings()`), not only the chosen preset.
+- Mark presets above the default as "may change resolution on weak connections" (see above).
+
+### 4. Quality indicators
+
+A traffic light from the stage 2 metrics, thresholds from the docs page "Webcaster guides", "Stats and metrics"
+(https://docs.nanocosmos.net/docs/webcaster/guides)
+(the worst value wins):
+
+| | good | medium | bad |
+|---|---|---|---|
+| RTT (`connection.rtt.value`, ms) | ≤ 150 | 150–250 | > 250 |
+| Packet loss (`connection.packetLoss.value`, %) | < 5 | 5–10 | > 10 |
+
+- **Resolution changed:** when `video.width`×`video.height` differs from the chosen preset while
+  live, show a warning ("the browser lowered the resolution — connection or CPU too weak") and
+  suggest a lower preset.
+- `video.sendDelay` (Chromium only) rising = the encoder can't keep up.
+- A bitrate well under the maximum is normal (static or dark picture) — don't flag it.
 
 ## Local HTTPS
 

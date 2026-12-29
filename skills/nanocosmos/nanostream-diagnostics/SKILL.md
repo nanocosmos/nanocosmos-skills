@@ -3,10 +3,10 @@ name: "nanostream-diagnostics"
 description: "Self-serve troubleshooting for nanoStream live streams with your own organisation API key: check whether a stream is really live, measure keyframe/GOP timing, resolve stream architecture (ABR groups, daisy chains, push targets), validate playback tokens, diagnose ingest, playback, quality, latency, and player issues, check custom domains, and make read-only access links for your organisations"
 license: (c) nanocosmos
 metadata:
-  version: 2.35.0
+  version: 2.35.1
   author: nanocosmos
   category: streaming-support
-  updated: 2026-12-18
+  updated: 2026-12-29
 ---
 
 # nanoStream Support & Diagnostics

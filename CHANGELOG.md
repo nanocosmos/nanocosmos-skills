@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-29 sync
+
+- `nanostream-development` 1.4.9 → 1.5.0 — `SKILL.md` is much shorter: it keeps the
+  rules, the canonical player config, the scripts and the list of docs pages.
+  Lookup material moved to `references/`: `player-config.md`, `player-pages.md`,
+  `ffmpeg.md`, `bintu-streams.md`, and the four Webcaster build stages in
+  `webcaster.md`. Docs links follow the restructured docs.nanocosmos.net.
+  `switch.fastStart` is deprecated: don't set it. The deprecated STS token URLs
+  for emulated MP4/M3U8 playback are removed.
+- `nanostream-diagnostics` 2.35.0 → 2.35.1 — `readonly_orgs.sh` follows the host
+  settings `BINTU_API_URL` and `CTS_API_URL` like the other scripts.
+
+## 2026-12-22 sync (2)
+
+- `live-events` 1.1.1 → 1.1.2 — the references name the questions they answer,
+  so a search for a live-event topic finds the skill.
+
 ## 2026-12-22 sync
 
 - New skill `live-events` 1.1.1 — guided setup of a complete interactive live
@@ -9,6 +26,72 @@
   and recordings with chapters, and a private studio to go live from the
   browser or OBS. Video runs on nanocosmos through the nanocosmos connector;
   the page runs on Cloudflare's free plan, or on your own computer or server.
+
+## 2026-12-18 sync
+
+- `nanostream-diagnostics` 2.34.1 → 2.35.0 — other hosts: an account on
+  white-label domains or a dedicated setup sets `BINTU_API_URL`, `CTS_API_URL`,
+  `BINTU_INGEST_URL`, `BINTU_PLAY_URL` and `BINTU_SPLAY_URL` in `.env` or in the
+  environment, and every script follows. A non-default host is named once on
+  stderr. The defaults are listed in `scripts/.env.example`.
+- `nanostream-development` 1.4.8 → 1.4.9 — `create_stream.sh` reads
+  `BINTU_API_URL` also from `.env`; `send_test_stream.sh` takes
+  `BINTU_INGEST_URL`.
+- The executable bit is back on five scripts.
+
+## 2026-12-17 sync
+
+- `nanostream-analytics` 1.3.5 → 2.0.0 — **breaking:** the skill follows the
+  paths of Analytics API 3.0.0 (`/v2/troubleshooting/*` is `/v2/rtmp/*`,
+  `/v2/webrtc/video/*` and `/v2/playback/{playerId}/*`; `usage/history` is
+  renamed). It reads the generated route documentation: `catalog.md` and one
+  card per route under `references/v2/` and `references/internal/`.
+  `references/endpoints.md` and `scripts/describe_endpoint.sh` are removed.
+  One answer takes at most 20 requests. `query.sh --body` sends the six read
+  routes that take a JSON body, and `query.sh` refuses the routes that create
+  or show a credential. Every request names the skill in its `User-Agent`.
+  `env.sh` reads a `.env` with Windows line ends and spaces around `=`.
+- `nanostream-development` 1.4.0 → 1.4.8 — `multi_test_streams.sh` and
+  `multi_test_streams.mjs` send several test streams at once and open the
+  multiplayer with them. `create_stream.sh` prefers the access token
+  (`NANO_API_TOKEN`) over the API key and takes `-P` for live processing.
+  New: timecode and timed metadata (`onMetaData`), the multiplayer link for
+  all streams of an organisation, and the rule for polling whether a stream is
+  live. An offline or missing stream arrives via `onError`; there is no
+  `onStreamInfoError` event. Webcaster pages work with the default ingest;
+  only transcoding needs the `bintu-vtrans` host.
+- `nanostream-diagnostics` 2.28.2 → 2.34.1 — new `references/custom-domains.md`
+  (which domain to use, blocked or switched domains). New scripts:
+  `get_multiplayer_url.sh` (multiplayer link for the streams of an
+  organisation) and `readonly_orgs.sh` (your organisations at a glance, and
+  read-only access tokens for them). `env.sh` works under `set -u` and reads a
+  `.env` with Windows line ends. API examples use `bintu.nanostream.cloud`.
+- `nanostudio` 1.1.1 → 1.1.3 — overlays apply on every target or on none: an
+  overlay set on some targets only is ignored on all of them. API examples use
+  `bintu.nanostream.cloud`.
+
+## 2026-11-20 sync
+
+- `nanostream-development` 1.3.7 → 1.4.0 — new section "Browser ingest with
+  nanoStream Webcaster" with `references/webcaster.md`; new "Create a stream"
+  section with `scripts/create_stream.sh`; new
+  `references/abr-stream-groups.md` (ABR stream groups in the bintu API).
+- `nanostream-diagnostics` 2.28.1 → 2.28.2 — reading an ABR group right: ABR is
+  on when the group has more than one member, each quality is a stream of its
+  own, and stream options such as captions belong to the original stream.
+- `nanostream-analytics` 1.3.4 → 1.3.5 — docs links point to
+  docs.nanocosmos.net.
+
+## 2026-11-11 sync
+
+- `nanostream-development` 1.3.6 → 1.3.7 — a player config with `source.group`
+  never carries `source.startIndex` or `source.options.adaption`; group
+  examples use `startQuality`.
+- `nanostream-diagnostics` 2.28.0 → 2.28.1 — ABR troubleshooting verifies the
+  setup with `GET /stream/<name>/group`. Payment-method and invoice questions
+  go to sales@nanocosmos.net.
+- `nanostudio` 1.1.0 → 1.1.1 — `startIndex` applies to `entries`-based configs
+  only.
 
 ## 2026-10-29 sync
 

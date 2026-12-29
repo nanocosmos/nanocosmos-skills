@@ -77,8 +77,8 @@ the created stream's `ingest.rtmp.url`, never to the passthrough host
 
 Waiting for an ABR stream to go live is the same as for any stream: poll the
 original with the lean, keyless read, `GET /stream/{id}?profile=player` and no
-key or token header, and read `state` (see SKILL.md, "Polling whether a stream
-is live"). Ask for the group (`GET /stream/{id}/group`) once it is live, to
+key or token header, and read `state` (see `references/bintu-streams.md`,
+"Polling whether a stream is live"). Ask for the group (`GET /stream/{id}/group`) once it is live, to
 label the qualities, not on every poll.
 
 ## Adding qualities to an existing stream
@@ -102,7 +102,7 @@ PUT /stream/{id}/transcode
 ## Playing the qualities
 
 - Simplest: `source.group` with the group id; the player reads the qualities
-  itself and switches automatically (see SKILL.md, "Playing an ABR group").
+  itself and switches automatically (see `references/player-config.md`, "Playing an ABR group").
 - To show and switch qualities yourself, pass the members as `source.entries`,
   original first, then by bitrate, highest first. With 3+ entries the player
   switches automatically (`deviationOfMean2`); with exactly two set the rule
